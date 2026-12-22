@@ -1,94 +1,110 @@
 # Agora Bridge
 
-用带麦克风和屏幕的 ESP32-S3 远程操作 Mac 上的语音应用。按住设备底部说话，松开停发。可选把 Mac 正在操作的屏幕通过同一 RTC 频道回传。两端只需能上网，不必在同一个局域网。
+**English** · [简体中文](README.zh-CN.md)
+
+Use an ESP32-S3 board as a push-to-talk microphone for a Mac, even when they're on different networks. Hold the button to talk to a voice app on the Mac. If you enable screen sharing, you can watch the result on the board.
 
 ```text
-ESP32-S3 麦克风 → 声网 RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → 语音应用
-ESP32-S3 显示屏 ← 声网 RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
+ESP32-S3 mic     → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → Voice app
+ESP32-S3 display ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
 ```
 
-Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**松开按键不代表停止共享屏幕。**
+Agora Bridge routes audio and video. Your voice app handles speech recognition and any desktop actions. You start and authorize that app (for example, Skydive or Freefall) separately. Bridge itself needs neither ConvoAI nor a model API key. It does not send the Mac's speaker audio back to the board.
 
-| 板型 | 配置值 | 屏幕 | 回传上限 | 底部按键 |
+> **Releasing the button stops the microphone, not screen sharing.** Pause or quit Bridge to stop sharing. An active RTC session continues to use RTC resources.
+
+| Board | Configuration value | Display | Max preview | Talk button height |
 |---|---|---|---|---|
 | M5Stack CoreS3 | `cores3` | 320 × 240 | 320 × 208 | 32 px |
 | Wireless-Tag AD35-S3 V1.1 | `ad35-s3` | 480 × 320 | 480 × 288 | 32 px |
 
-**[v1.3.0 首个公开版本](CHANGELOG.md)** 面向自行构建的开发者。仓库提供 Mac 和设备端源码、配对工具，以及 ESP32-S3 的 RTSA 头文件和预编译库，不提供已配对固件或 Mac 安装包。
+The [first public release (v1.3.0)](CHANGELOG.md) is for developers building from source. It includes the Mac app and firmware sources, pairing tools, and the RTSA headers and prebuilt library for ESP32-S3. There is no Mac installer or pre-paired firmware.
 
-部署前请先看[第三方说明](THIRD_PARTY_NOTICES.md)。特别是固件构建所需的 AOSL 有额外的终端设备使用限制；请确认你的使用和分发场景获得相应授权。
+Read the [third-party notices](THIRD_PARTY_NOTICES.md) before deploying. In particular, the AOSL dependency has additional restrictions on end-user devices. Confirm that your intended use and distribution are authorized.
 
-## 快速开始
+## Quick start
 
-以下命令均在仓库根目录执行。使用 macOS 14.2+、Xcode 命令行工具、Git、Python 3.9+ 和 [ESP-IDF 5.4.1（ESP32-S3）](https://docs.espressif.com/projects/esp-idf/zh_CN/v5.4.1/esp32s3/get-started/index.html)。激活 IDF 的 Python 环境后需要能 `import yaml`（PyYAML）。
+You need macOS 14.2 or later, Xcode Command Line Tools, Git, Python 3.9 or later, [ESP-IDF 5.4.1 for ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/get-started/index.html), and PyYAML in the ESP-IDF Python environment. Both endpoints need internet access.
 
 ```sh
 git clone https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
-### 1. 安装虚拟麦克风
+Run the remaining commands from the repository root.
 
-从 [BlackHole 官方仓库](https://github.com/ExistentialAudio/BlackHole#installation) 了解并独立安装 **BlackHole 2ch**。已使用 Homebrew 的开发者也可以运行：
+### 1. Install the virtual microphone
+
+Install **BlackHole 2ch** separately using the [BlackHole installation guide](https://github.com/ExistentialAudio/BlackHole#installation) or Homebrew:
 
 ```sh
 brew install blackhole-2ch
 ```
 
-按安装提示重启，在「音频 MIDI 设置」确认 BlackHole **2ch / 48,000 Hz**。不要将系统扬声器或提示音输出设为 BlackHole。Bridge 不附带或安装驱动。
+Restart if prompted. In **Audio MIDI Setup**, check that BlackHole 2ch is set to **48,000 Hz**. Keep the system audio output and alert sounds on your usual output device. Bridge does not bundle or install the driver.
 
-### 2. 一份配置产生两端配对
+### 2. Pair the Mac and board
+
+Have your Agora App ID ready. **Choose the channel before generating tokens.** If you already have tokens, use the exact channel and UIDs they were issued for.
 
 ```sh
-# 将路径换成自己安装的 ESP-IDF
+# Adjust the path to your ESP-IDF installation.
 . "$HOME/esp/esp-idf-v5.4.1/export.sh"
 python3 tools/setup_sdk.py
 python3 tools/setup.py --init
 ```
 
-向导创建私有 `config.local.yaml`，默认推荐 **Token**。先选板型和频道；留空生成随机频道。向导显示两端 UID 后再生成匹配的 RTC Token。Mac 和设备分别粘贴自己的 Token。**永远不要把 App Certificate、REST 凭据或 Wi-Fi 密码填入项目配置。**
+The wizard creates a private `config.local.yaml`. Select your board, enter the App ID, and keep the recommended `token` mode. Enter a channel name or leave it blank to generate one. The wizard displays the channel and both UIDs. [Generate RTC tokens](docs/rtc.md) and enter each one at the matching prompt.
 
-- [如何从控制台取临时 Token、部署 Token Server、更新配对](docs/rtc.md)
-- 若测试项目明确允许免 Token 入会，手动选 `app_id_only`。不得用于真实敏感屏幕、语音或无人值守环境。
-- 喜欢手工配置？复制 [config.example.yaml](config.example.yaml) 为 `config.local.yaml`，先 `chmod 600 config.local.yaml` 再编辑，执行 `python3 tools/setup.py`。Token 模式必须把 `channel: auto` 改为签发时的频道。不要直接修改示例。配置、输出文件和编译产物都不可公开。
+- **Keep secrets local.** Never put an App Certificate, REST credentials, or a Wi-Fi password in this configuration. Never publish the local config, pairing files, or build artifacts.
+- **Isolated tests only:** select `app_id_only` only if your test project explicitly permits joining without a token. Do not use this mode for sensitive audio, screen content, or unattended sessions.
+- **Manual setup:** copy [config.example.yaml](config.example.yaml) to `config.local.yaml`, run `chmod 600 config.local.yaml`, edit the copy, then run `python3 tools/setup.py`. In token mode, replace `channel: auto` with the actual channel before running the tool. Do not edit the tracked example.
 
-### 3. 构建和上电
+### 3. Build and connect the board
 
 ```sh
 python3 tools/build.py macos
 python3 tools/build.py firmware
 ```
 
-- 应用：`build/Agora Bridge.app`。将它复制到 `~/Applications`，不覆盖正在使用的旧版。应用本体不包含你的配对。
-- 固件：`build/fw-<板型>/agora_bridge_<板型>.bin`（文件名中的短横线变下划线）。**里面有真实配对和设备 Token**，只供你自己的设备使用。
-- 烧录前先读 [板型、分区核对、备份和烧录指南](docs/firmware.md)。不要套用其他板子的分区，不要直接擦除已有设备。
-- 初次上电选择 2.4 GHz 网络，输入密码，点 **Save + join**。取得 IP 后保存，下次上电自动连接。点 **Use once** 不覆盖原网络。需要换网？启动时点 **Change Wi-Fi**，或者运行中按住屏幕顶部 3 秒重启进入配网。
+1. Copy `build/Agora Bridge.app` to `~/Applications`. Quit any running version before replacing it. The app bundle contains no pairing credentials.
+2. Read the [firmware guide](docs/firmware.md) before flashing. Verify the hardware and partition layout and back up an existing device. The image is in `build/fw-<board>/`. **It contains the board's credentials, including its token in token mode.** Do not share it or flash an image built for a different board.
+3. On first boot, enter your 2.4 GHz Wi-Fi credentials on the touchscreen. **Save + join** saves the network after the board gets an IP address. **Use once** leaves any saved network intact. To change networks, tap **Change Wi-Fi** at startup or hold the top edge of the screen for three seconds while running.
 
-### 4. 导入并连接
+### 4. Import the pairing and try a voice command
+
+Launch Bridge paused the first time or after an upgrade so it doesn't reconnect with an old pairing:
 
 ```sh
-# 首次配置或升级时先暂停，避免复用原来的会话
 open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 ```
 
-1. 先停止其他录音。菜单栏 → 设备与桥接设置 → **导入配对文件…**，选择 `build/private/<板型>/mac.agorapair`。导入的是 Mac 的凭据、两端 UID 和画面预设，**不要导入头文件**。确认模式后保存，点击「启动桥接」。
-2. 纯语音模式不申请录屏权限。选择屏幕回传时，先收起敏感窗口，并按 macOS 提示授权录屏；本地签名变化后可能需要重新授权。配对设备在线后才发画面。
-3. 设备从 `WAIT MAC` 变为 `HOLD TO TALK` 后，在目标应用选择 BlackHole 2ch，开启语音（例如 Skydive 的 Session → Start Voice）。橙点表示没有读取者，绿点只代表有程序在读，不保证已识别。
-4. 按住等 `ON AIR` 再说话，松开静音；最长单次 30 秒。先用「请只复述四位数字」做无副作用测试。
-5. 菜单栏 → 画面来源：默认固定主屏；先核对勾选范围再选择 **智能跟屏**。跟随前台普通窗口，鼠标路过不会触发。以 60% 窗口面积和约 300 ms 稳定时间选屏，信号冲突时延长至 600 ms。仅在已允许的屏幕间切换，不重新入会。纯后台操作不保证切屏。勾选范围只用于本次运行，重新启动默认固定主屏。
-6. 使用后先停止语音应用，再暂停或退出 Bridge。Bridge 会尝试恢复原输入设备；如果仍有录音程序，会提示等待。重新打开已配对的应用默认自动连接。
+The Mac menu is in Chinese. The labels below match the app.
 
-## 开发与验证
+1. Stop other recording apps. In the menu bar, open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/<board>/mac.agorapair`, not the firmware header. Check the board, both UIDs, authentication mode, and video settings.
+2. Choose **Voice only** (`纯语音`) or **Voice + screen** (`语音 + 屏幕回传`). Voice only needs no screen recording permission. For screen sharing, hide sensitive content and allow screen recording when macOS prompts. A new local signature may require granting permission again. The preview starts only when the paired board is online.
+3. Click **Save** (`保存`), then **Start bridge** (`启动桥接`). Bridge switches the Mac's default input to BlackHole 2ch. Wait for the board to change from `WAIT MAC` to `HOLD TO TALK`.
+4. Select **BlackHole 2ch** in your voice app and start listening. In Skydive, choose **Session → Start Voice**. An orange dot means no app is reading BlackHole. Green means a reader is active, not that speech was recognized.
+5. Hold the bottom button. Wait for `ON AIR`, then say “Repeat these four digits without doing anything else,” followed by four digits. Release to mute. Each press lasts at most 30 seconds.
+6. When finished, stop the voice app first, then **Pause bridge** (`暂停桥接`) or **Quit** (`退出 Agora Bridge`). Bridge tries to restore the previous input and may ask you to wait if another app is still recording. A paired app reconnects automatically on the next normal launch.
 
-- [项目布局、两块板的驱动及新增板型](firmware/README.md)
-- [离线测试与真机验收](docs/testing.md)
-- [RTC 鉴权和本地文件边界](docs/rtc.md)
-- [第三方组件及许可](THIRD_PARTY_NOTICES.md)
+## Sharing one of several displays
 
-Mac 菜单栏版和 CLI 在 `macos/`；ESP-IDF 工程在 `firmware/`；配置与构建脚本在 `tools/`。两端默认 3 fps，单路 JPEG（codec 20），等比缩小，不拼接多个屏幕。设备保持在线会继续使用 RTC 资源。
+**Screen source** (`画面来源`) defaults to **Main display** (`固定主屏`). To follow the active window, select the additional displays you allow, then enable **Smart follow** (`智能跟屏`). The main display stays included. These selections last only for this run.
 
-## 许可证
+Bridge sends one full display at a time, preserving its aspect ratio. It defaults to 3 fps over one JPEG track (codec 20). A window must have at least 60% of its area on another allowed display for about 300 ms, or 600 ms when signals conflict. Moving the pointer alone does not switch displays. Background actions may not trigger a switch. Switching does not rejoin the RTC channel.
+
+## Developer guides
+
+- [RTC setup, token issuance, renewal, and credential storage](docs/rtc.md)
+- [Build, flash, back up, and change Wi-Fi](docs/firmware.md)
+- [Firmware architecture, board drivers, and adding a board](firmware/README.md)
+- [Offline tests and hardware checks](docs/testing.md)
+
+The menu bar app and CLI live in `macos/`, the ESP-IDF project in `firmware/`, and pairing and build tools in `tools/`.
+
+## License
 
 Copyright 2026 Agora Bridge contributors.
 
-本项目自有代码和文档采用 [Apache License 2.0](LICENSE)。第三方组件不在此授权范围内，包括仓库内的 RTSA 头文件和静态库，以及单独获取的 RTC SDK、AOSL 和 BlackHole。具体来源和许可见[第三方说明](THIRD_PARTY_NOTICES.md)。
+The project's own code and documentation are licensed under the [Apache License 2.0](LICENSE). This does not relicense third-party components, including the bundled RTSA headers and library or the separately obtained RTC SDK, AOSL, and BlackHole. See [third-party notices](THIRD_PARTY_NOTICES.md).

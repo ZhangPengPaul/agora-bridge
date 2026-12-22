@@ -1,27 +1,52 @@
-# ESP32-S3 设备端
+# ESP32-S3 firmware internals
 
-[从零构建、分区检查、首次及重新配网](../docs/firmware.md) · [配对和鉴权](../docs/rtc.md)
+[Agora Bridge](../README.md) · **English** · [简体中文](README.zh-CN.md)
 
-`firmware/` 是独立的 ESP-IDF 工程。`main/CMakeLists.txt` 只链接所选板型。在仓库根目录执行 `python3 tools/build.py firmware`；不需要原来的机器人或桌面 Agent 项目。
+[Build, check partitions, flash, and set up Wi-Fi](../docs/firmware.md) · [RTC pairing and authentication](../docs/rtc.md)
 
-| 板型 | 显示 | 麦克风 | PSRAM |
+`firmware/` is a standalone ESP-IDF project. [main/CMakeLists.txt](main/CMakeLists.txt) links only the selected board. Run `python3 tools/build.py firmware` from the **repository root** after setup. No separate robot or desktop agent project is required.
+
+## Board support
+
+| Board | Display and preview | Microphone | PSRAM |
 |---|---|---|---|
-| cores3 | 320×240，预览 320×208 | CoreS3 BSP，四通道取槽位 1 | Quad |
-| ad35-s3 | 480×320，预览 480×288 | ES7210，双通道取槽位 0 | Octal |
+| `cores3` | 320 × 240, preview 320 × 208 | CoreS3 BSP, slot 1 of four channels | Quad |
+| `ad35-s3` | 480 × 320, preview 480 × 288 | ES7210, slot 0 of two channels | Octal |
 
-- 硬件基线为 Wireless-Tag ESP32 Agent Dev Kit **AD35-S3 V1.1**：[厂商主板图](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf)、[厂商板级示例](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832)。按主板图及示例使用 ST7796U 8 位 I80（不是 RGB 光栅）、FT6336U、AW9523，I²C SDA=5/SCL=4，I²S MCLK/BCLK/WS/DIN=47/14/13/21。未启用扬声器。启动检查扩展器 ID 与触控应答；若不匹配先核实 PCB 版本，不盲试另一组引脚。
+The Wireless-Tag ESP32 Agent Dev Kit target is **AD35-S3 V1.1**. Its pin map follows the [manufacturer's motherboard schematic](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf) and [board example](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832).
 
-## 结构
+- Display: ST7796U on an 8-bit I80 bus, not an RGB raster interface.
+- Touch controller: FT6336U. I/O expander: AW9523.
+- I²C: SDA 5, SCL 4. I²S: MCLK 47, BCLK 14, WS 13, DIN 21.
+- The speaker is disabled. Startup checks the expander ID and the touch controller's response. If they do not match, check the PCB revision rather than trying another pin map.
 
-- `sender.c` / `gate.h`：RTC 入会、仅允许配对 UID、按住说话和掉线撤权；`rtc_credentials.h` 从本机生成的私有头文件获取设备端凭据。
-- `network.c` / `wifi_setup.c` / `wifi_store.c`：两块板共用 LVGL 表单、取得 IP 后提交新配置、重新配网、存储故障降级。Wi-Fi 驱动使用 RAM；显式选择持久化的配置由 Bridge 管理。
-- `viewer.c` / `preview.h`：最新帧优先，独立解码任务，RGB565 双缓冲，JPEG 容量 128 KiB。断连和陈旧画面不继续显示。
-- `board.h` / `codec_input.c`：屏幕、触摸及麦克风接口。新增板型在 `boards/` 下增加板级实现、预设、分区表、`board.cmake` 和 `board_profile.h`；同步维护 `firmware/CMakeLists.txt`、`tools/setup.py`、`tools/build.py`、`tools/check_layout.py`、Mac 配对解析及测试。不同芯片还需要对应架构的 RTSA 和 AOSL。
+## How the firmware fits together
 
-## 可选触摸诊断
+| Files | Responsibility |
+|---|---|
+| [sender.c](sender.c), [gate.h](gate.h), [rtc_credentials.h](rtc_credentials.h) | Read the generated private header, join RTC, accept only the paired UID, gate microphone audio on touch, and revoke permission to send on disconnect. |
+| [network.c](network.c), [wifi_setup.c](wifi_setup.c), [wifi_store.c](wifi_store.c) | Share one LVGL setup form across boards, save after IP assignment, handle network changes, and allow a temporary connection when storage fails. The Wi-Fi driver uses RAM. Bridge manages persistence. |
+| [viewer.c](viewer.c), [preview.h](preview.h) | Prefer the latest frame, decode JPEGs up to 128 KiB on a separate task, and double-buffer RGB565 pixels. Clear stale frames and the preview on disconnect. |
+| [board.h](board.h), [codec_input.c](codec_input.c) | Provide the display, touch, and microphone interfaces. |
 
-AD35-S3 构建时可追加 `--touch-diag`，普通构建默认关闭。串口 115200，配网完成后才打开诊断，不记录键盘输入、密码或音频内容。诊断版按键仍会正常发声。
+## Add a board
 
-- 看到 `ptt_diag: ready after Wi-Fi setup` 后，在绿色按钮中央持续按住 5 秒再松手。用 `t`（设备毫秒）、`s`（最近的采样序号）对齐采样、LVGL 事件及麦克风状态，不以串口打印顺序判断先后。
-- `BAR` / `OUT` 表示有效单点位于按钮内 / 外；`EMPTY`、`MULTI`、`UP`、`EVENT`、`RANGE`、`I2C` 区分无点、多点、抬起、无效事件、越界和读失败。`dt` 为采样间隔（毫秒），`us` 为本次读取及判定耗时（微秒）。空闲采样只保留接触结束、长间隔及周期心跳，序号跳跃不一定是丢日志；队列溢出看 `dropped`。
-- 对照 `PRESSED`、`PRESS_LOST` / `RELEASED` 和 `MIC_OPEN`、`MIC_READY`、`FIRST_SENT`、`MIC_CLOSE`，按 `epoch` 和 `mic` 区分各次开麦。首帧发送成功只代表本机 SDK 接受，不能证明 Mac 已播放。
+1. Under `firmware/boards/`, add a board implementation, `sdkconfig.defaults`, a partition table, `board.cmake`, and `board_profile.h`. Verify the actual hardware layout before defining a preset.
+2. Update [firmware/CMakeLists.txt](CMakeLists.txt), [tools/setup.py](../tools/setup.py), [tools/build.py](../tools/build.py), and [tools/check_layout.py](../tools/check_layout.py) with the board identifier, preview limits, and expected layout.
+3. Update the Mac pairing parser and the [tests](../docs/testing.md). A different chip architecture also needs compatible RTSA and AOSL builds.
+
+## Optional AD35-S3 touch diagnostics
+
+Add `--touch-diag` to the firmware build command for AD35-S3. This option is off by default. Use a serial monitor at **115200 baud**. Diagnostics start after Wi-Fi setup and do not log keystrokes, passwords, or audio content. **The diagnostic build still transmits live audio when you hold the button.**
+
+After `ptt_diag: ready after Wi-Fi setup`, hold the center of the green bar for five seconds, then release. Correlate samples, LVGL events, and microphone state using `t` (device time in milliseconds) and `s` (most recent sample number), not the order in which serial lines appear.
+
+| Field or event | Meaning |
+|---|---|
+| `BAR` / `OUT` | A valid single touch inside / outside the button. |
+| `EMPTY`, `MULTI`, `UP` | No contact, multiple contacts, or finger lifted. |
+| `EVENT`, `RANGE`, `I2C` | Invalid event, out-of-range coordinates, or read failure. |
+| `dt` / `us` | Interval between samples in milliseconds / time spent reading and classifying this sample in microseconds. |
+| `dropped` | Queue overflow count. Idle logging keeps only the end of a touch, long gaps, and periodic heartbeats. A gap in sequence numbers alone does not imply lost logs. |
+
+Group events by `epoch` and `mic`. Compare `PRESSED`, `PRESS_LOST`, and `RELEASED` with `MIC_OPEN`, `MIC_READY`, `FIRST_SENT`, and `MIC_CLOSE`. The first successful send proves that the local SDK accepted a frame, not that the Mac played it.

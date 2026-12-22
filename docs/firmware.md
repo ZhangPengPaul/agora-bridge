@@ -1,59 +1,62 @@
-# 从源码构建 ESP32-S3 固件
+# Build and flash ESP32-S3 firmware
 
-## 1. 准备依赖
+[Agora Bridge](../README.md) · **English** · [简体中文](firmware.zh-CN.md)
 
-使用 [ESP-IDF 5.4.1](https://docs.espressif.com/projects/esp-idf/zh_CN/v5.4.1/esp32s3/get-started/index.html)，目标为 esp32s3，安装 Git 和 Python 3.9+。从根目录执行：
+This guide covers the M5Stack CoreS3 and Wireless-Tag AD35-S3 V1.1. The build tools do not flash the board. **Check the actual device before choosing a flash command.** The two supported partition layouts are not universal factory defaults.
+
+## 1. Prepare the dependencies
+
+Install [ESP-IDF 5.4.1 for ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/get-started/index.html), Git, and Python 3.9 or later. From the repository root:
 
 ```sh
-. "$HOME/esp/esp-idf-v5.4.1/export.sh"  # 改成你的 ESP-IDF 路径
+. "$HOME/esp/esp-idf-v5.4.1/export.sh"  # Adjust to your installation.
 idf.py --version
-python3 -c 'import yaml'               # 如缺失，安装 PyYAML
+python3 -c 'import yaml'               # Install PyYAML if missing.
 python3 tools/setup_sdk.py
 ```
 
-RTSA Lite 1.10.1 build 1270872 的头文件和静态库已包含在 `firmware/components/agora_rtc`。AOSL 有单独条款，详见[第三方说明](../THIRD_PARTY_NOTICES.md)。脚本只取配套源文件，核对提交、目录对象和内容 SHA-256；不构建上游应用。缓存位于 `build/aosl-source`，没有安装到系统目录。
+`firmware/components/agora_rtc` contains the headers and static library for RTSA Lite 1.10.1, build 1270872. Do not mix headers and libraries from different releases.
 
-如网络受限，可从[匹配的源目录](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/aosl) 拿到完整未修改的副本，保留其 LICENSE，然后执行：
+AOSL has [separate terms](../THIRD_PARTY_NOTICES.md). The setup script fetches the matching sources, verifies the commit, Git tree, and SHA-256 digest, and caches the files in `build/aosl-source`. It does not build the upstream application or install anything system-wide.
+
+For an offline setup, obtain an unmodified copy of the [matching AOSL directory](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/aosl), including its LICENSE, then run:
 
 ```sh
 python3 tools/setup_sdk.py --local /path/to/mybot-esp32/components/mybot_stack/aosl
 ```
 
-脚本会拒绝不匹配的内容。不能把其他版本 RTSA 头文件和库拼在一起。ESP-IDF Component Manager 根据 `firmware/main/idf_component.yml` 和 `firmware/dependencies.lock` 准备 BSP、LCD、触摸、音频、LVGL 和 JPEG 依赖。首次构建需联网或事先准备缓存。
+The script rejects mismatched contents. The ESP-IDF Component Manager uses [idf_component.yml](../firmware/main/idf_component.yml) and [dependencies.lock](../firmware/dependencies.lock) for the board support package, LCD, touch, audio, LVGL, and JPEG dependencies. The first build needs network access or a populated cache.
 
-## 2. 分板配置和构建
+## 2. Build for the selected board
 
-如果已按主页生成 `config.local.yaml`，只需 `python3 tools/build.py firmware`。若要维护两块板，可以分开操作：
+If you already created `config.local.yaml` in the [quick start](../README.md), run `python3 tools/build.py firmware`. To maintain both boards, use separate [pairing configurations](rtc.md):
 
 ```sh
-python3 tools/setup.py --init --config cores3.local.yaml      # 选择 cores3
+python3 tools/setup.py --init --config cores3.local.yaml      # Choose cores3.
 python3 tools/build.py firmware --board cores3 --config cores3.local.yaml
 
-python3 tools/setup.py --init --config ad35.local.yaml        # 选择 ad35-s3
+python3 tools/setup.py --init --config ad35.local.yaml        # Choose ad35-s3.
 python3 tools/build.py firmware --board ad35-s3 --config ad35.local.yaml
 ```
 
-`--board` 是防止选错板的可选检查，不会覆盖 YAML。不要复用另一块板的 sdkconfig 或构建目录。生成的 `mac.agorapair` 对应同板型最近一次配置。开发者只应在自己的设备上使用本地配对镜像；不要上传 `build/`、SDK 缓存、NVS、全片备份或日志。
+The optional `--board` flag checks the selection against the YAML file. It does not override it. Never reuse the other board's `sdkconfig` or build directory. The generated `mac.agorapair` corresponds to the most recent configuration for that board type.
 
-| 板型 | 工程预设 | 应用镜像 | 单个 factory 上限 |
+| Board | Hardware preset | Application image | Factory partition size |
 |---|---|---|---|
-| CoreS3 | 16 MiB Flash，Quad PSRAM | `build/fw-cores3/agora_bridge_cores3.bin` | 8 MiB |
-| AD35-S3 V1.1 | 16 MiB Flash，Octal PSRAM | `build/fw-ad35-s3/agora_bridge_ad35_s3.bin` | 1500 KiB |
+| CoreS3 | 16 MiB flash, Quad PSRAM | `build/fw-cores3/agora_bridge_cores3.bin` | 8 MiB |
+| AD35-S3 V1.1 | 16 MiB flash, Octal PSRAM | `build/fw-ad35-s3/agora_bridge_ad35_s3.bin` | 1500 KiB |
 
-## 3. 先确认设备，再决定如何写入
+The image contains private pairing data. Use it only on your own board. Do not upload `build/`, SDK caches, NVS data, flash backups, or logs.
 
-**工具不会自动刷机。** 预设是项目支持的两种特定分区布局，不代表所有出厂设备。操作前按[分区表说明](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/api-guides/partition-tables.html)和 [esptool 4.x 文档](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/esptool/basic-commands.html)确认板型、Flash 容量、安全启动、加密、分区表偏移及引导方式。不要跳过硬件检查或强制刷写。
+## 3. Verify the board and choose one flash procedure
 
-**全新空白开发板**：只有确认空白、允许初始化且硬件和预设完全一致时，才可用与构建相同的参数执行 ESP-IDF 的 `flash` 目标，写入引导、分区表和应用。以下命令不用于已有固件的设备。
+Confirm the board revision, flash capacity, secure boot and encryption status, partition table offset, and boot layout. Read the [ESP-IDF partition table guide](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/api-guides/partition-tables.html) and [esptool 4.x commands](https://docs.espressif.com/projects/esptool/en/release-v4/esp32s3/esptool/basic-commands.html). Do not force a write or guess when a check fails.
 
-```sh
-# 仅限已确认的空白板；board 和 port 替换成对应值
-board=cores3
-port=/dev/cu.YOUR_PORT
-idf.py -C firmware -B "$PWD/build/fw-$board" -DBRIDGE_BOARD="$board" -p "$port" flash
-```
+### Existing firmware: preserve the bootloader, partitions, and NVS
 
-**已有系统的开发板**：不要运行全片 flash / erase。保留原始固件及分区表，私下做两次完整备份并核对一致。对已经确认是默认分区表偏移 0x8000、无加密且只有一个 factory 槽的设备，可进一步检查：
+**Do not run a full flash or erase.** Keep the original firmware and partition table. Make two private full-flash backups and verify that they match before continuing.
+
+The following example is only for a verified, unencrypted board with a single factory app slot and the partition table at `0x8000`. Set `board` and `port` to match your device and build.
 
 ```sh
 umask 077
@@ -63,20 +66,42 @@ python -m esptool --chip esp32s3 --port "$port" read_flash 0x8000 0xc00 build/li
 python3 tools/check_layout.py "$board" build/live-table.bin
 ```
 
-若不匹配，请停止。此只读检查仅核对表和镜像占用，不会识别设备、备份或验证引导。对已完成独立检查、可以覆盖的相同 factory 应用槽，用相同 board、port 和新构建目录更新 **app 分区**，例如：
+**Stop on any mismatch.** The read-only check compares the table with the build and checks whether the image fits. It does not identify the device, verify the bootloader or security settings, or back up the flash.
+
+Only after all checks pass and you are ready to replace the existing application, use the same `board`, `port`, and build directory to write **only the app partition**:
 
 ```sh
 idf.py -C firmware -B "$PWD/build/fw-$board" -DBRIDGE_BOARD="$board" -p "$port" app-flash
 ```
 
-更新后读回应用单独比较，并核对 NVS、分区表和其它非目标区域未变。切勿将示例用于未知板、不同启动槽或不同布局的 Flash。只有应用镜像并不能启动一块空白板。
+Read the application back and compare it with the built image. Verify that the partition table, NVS, and all other regions outside the write range are unchanged. Do not use this procedure for an unknown device, a different boot slot, or a different partition layout.
 
-## 4. Wi-Fi 和更换网络
+### Confirmed blank board: initialize the full layout
 
-- 两块板共用触屏键盘。使用 2.4 GHz WPA2/WPA3 个人热点，当前键盘面向英文字符，SSID 1–32 字节，密码 8–63 字节。
-- **Save + join**：先在 RAM 尝试连接，成功取得 IP 后才写入一套网络配置。键盘的完成键也走保存流程。**Use once** 只供本次连接，不覆盖既有网络。输入错误或约 20 秒没拿到 IP，回到配网页。
-- 已保存网络时开机等待 5 秒，可点 **Change Wi-Fi**。运行中按住屏幕顶部 44 像素区域 3 秒，会重启并直接进入配网，中断当前语音和画面。不想更换时松手取消长按。若新网络失败，重启仍可使用上次保存的配置。
-- 优先使用已有 `bridge_cfg` NVS 分区；没有时使用标准 `nvs` 分区，始终只写 `agora_bridge/profile`。CoreS3 仅在自己的配置不存在时兼容读取旧 `desk_wifi/profile`，不写旧键。没有可用的存储就只显示临时连接；写入失败会提示未保存。不会自动擦除或重建分区。
-- 当前预设未启用 [NVS 加密](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/api-reference/storage/nvs_encryption.html)。有物理访问权限的人可能读取网络凭据。敏感网络请使用临时模式；部署前单独设计存储保护。
+A blank device cannot boot from an application image alone. Only if the flash is blank, you intend to initialize it, and the hardware exactly matches the preset, use ESP-IDF's `flash` target with the same settings used for the build. It writes the bootloader, partition table, and application. **Do not use this command on a board with existing firmware.**
 
-硬件细节、调试开关和扩展板型见 [firmware/README.md](../firmware/README.md)。
+```sh
+# Confirmed blank board only. Substitute the actual board and serial port.
+board=cores3
+port=/dev/cu.YOUR_PORT
+idf.py -C firmware -B "$PWD/build/fw-$board" -DBRIDGE_BOARD="$board" -p "$port" flash
+```
+
+## 4. Connect to Wi-Fi or change networks
+
+Both boards use the same touchscreen keyboard. Use a 2.4 GHz WPA2/WPA3 Personal network. The keyboard is designed for English characters. The SSID must be 1–32 bytes and the password 8–63 bytes.
+
+| Action | Result |
+|---|---|
+| **Save + join** | Tries the connection in RAM. Only after the board gets an IP address does it save a single network. The keyboard's Done key uses the same flow. |
+| **Use once** | Connects for this session without replacing the saved network. |
+| **Change Wi-Fi** | Opens setup during the five-second startup window when a network is saved. |
+| **Hold the top 44 pixels for three seconds** | Restarts directly into setup, interrupting audio and video. Release early to cancel. |
+
+If the credentials are wrong or the board gets no IP address in about 20 seconds, the form returns. If a new network fails, reboot to use the last saved profile.
+
+Bridge uses the `bridge_cfg` NVS partition if present, otherwise `nvs`. It writes only `agora_bridge/profile`. On CoreS3, if that profile is absent in standard NVS, Bridge can read the legacy `desk_wifi/profile` without writing to it. If storage is unavailable, only temporary connections are offered. A failed write displays a warning. Bridge never erases or recreates a partition to recover from a storage error.
+
+**The supplied presets do not enable [NVS encryption](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/api-reference/storage/nvs_encryption.html).** Someone with physical access may be able to read saved credentials. Use **Use once** on sensitive networks and plan storage protection before deployment.
+
+For driver details, touch diagnostics, or another board, see the [firmware developer guide](../firmware/README.md).

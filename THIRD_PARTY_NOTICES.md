@@ -1,16 +1,41 @@
-# 第三方组件与发布边界
+# Third-party notices
 
-仓库根目录的 [Apache License 2.0](LICENSE) 适用于 Agora Bridge 自有代码和文档。以下组件仍由各自权利人按其原有条款授权，本项目不变更其许可，也不授予第三方商标使用权。
+[Agora Bridge](README.md) · **English** · [简体中文](THIRD_PARTY_NOTICES.zh-CN.md)
 
-仓库中随附的第三方 SDK 文件仅为 `firmware/components/agora_rtc/include/` 下的头文件和 `firmware/components/agora_rtc/lib/xtensa/libagora-rtc-sdk.a`。请保留原版权声明。**AOSL 的许可另有限制，并非标准 Apache-2.0。** 其附加条款涉及在终端用户设备上托管 AOSL 或其衍生作品、应用范围和竞争性用途。独立下载并不免除这些条件；在 ESP32 设备上部署或向他人提供固件前，请向权利方确认对应授权。
+The [Apache License 2.0](LICENSE) at the repository root applies to Agora Bridge's own code and documentation. The components below remain subject to their respective owners' terms. This project does not change those terms or grant rights to third-party trademarks.
 
-| 组件 | 本仓库如何使用 | 来源与注意事项 |
-|---|---|---|
-| Agora RTSA Lite 1.10.1 (1270872) | 随源保留 ESP32-S3 头文件和静态库，构建时校验头文件与库 | 项目方已确认本 SDK 可以分发。保留原版权声明；并非将 SDK 以本项目许可证开源。[固定来源](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/agora_rtc) · [RTSA API](https://docs.shengwang.cn/api-reference/rtsa/c/agora-rtc-api-8h) |
-| AOSL | 不将源码或库提交进 Git。由开发者获取配套 ESP32-S3 版本并保留其 LICENSE。 | [声网 AOSL](https://github.com/AgoraIO-Community/aosl) · [上游许可](https://github.com/AgoraIO-Community/aosl/blob/master/LICENSE) · [配套源码和许可](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/aosl)。请以实际取用版本中的 LICENSE 和你获得的授权为准。 |
-| 声网 macOS RTC 4.7.0 及随附框架 | [版本、下载地址和 SHA-256](macos/sdk.json)，构建时下载到本地，打包进本地应用 | 不把框架或构建成品提交到 Git；分发 Mac 安装包前另行确认 SDK 协议。 |
-| BlackHole 2ch | 仅使用用户自行安装的 Core Audio 设备；仓库和本地应用均不包含该驱动或源码 | [安装和 FAQ](https://github.com/ExistentialAudio/BlackHole#installation) · [许可及集成说明](https://github.com/ExistentialAudio/BlackHole#can-i-integrate-blackhole-into-my-app)。驱动标明 GPL-3.0。文档链接用于帮助安装，不代表取得集成、打包或再分发授权。计划集成时请按上游说明联系 Existential Audio。 |
-| ESP-IDF、Espressif 组件、LVGL | 由开发者环境及 IDF 组件管理器提供 | [组件清单](firmware/main/idf_component.yml)及[版本锁](firmware/dependencies.lock)，请查阅安装后对应版本的各自许可。 |
-| PyYAML | 仅本地配置工具使用 | [PyYAML](https://github.com/yaml/pyyaml) |
+## Included in the repository
 
-AOSL 主线的 `esp32` 端口与已配套验证的 `esp32-s3` 目录不同。本工程只使用匹配版本，不依赖 MyBot 应用代码、服务或密钥。
+**Agora RTSA Lite 1.10.1 (build 1270872)** is the only third-party SDK distributed in this repository. The project maintainers have confirmed permission to distribute the following ESP32-S3 files:
+
+- Headers in `firmware/components/agora_rtc/include/`
+- `firmware/components/agora_rtc/lib/xtensa/libagora-rtc-sdk.a`
+
+The firmware build checks the API header and static library against their expected hashes. Preserve the original copyright notices. Distributing these files with the project does not make the SDK available under this project's Apache license.
+
+[Pinned RTSA source directory](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/agora_rtc) · [RTSA API reference (Chinese)](https://docs.shengwang.cn/api-reference/rtsa/c/agora-rtc-api-8h)
+
+## Obtained separately
+
+### AOSL for ESP32-S3
+
+**The AOSL license has additional conditions. It is not the standard Apache-2.0 license.** These conditions restrict hosting AOSL or its derivatives on end-user devices, the scope of applications, and competitive uses. Downloading AOSL separately does not remove those conditions. Before deploying to ESP32 devices or distributing firmware, confirm that the rights holder authorizes your use.
+
+The repository does not include AOSL source or libraries. The setup script retrieves the matching ESP32-S3 sources and retains their LICENSE. The upstream `esp32` port differs from the `esp32-s3` directory tested with this SDK. Use the license in the version you obtain, together with any separate authorization you have. The build does not require MyBot application code, services, or credentials.
+
+[Upstream AOSL](https://github.com/AgoraIO-Community/aosl) · [Upstream license](https://github.com/AgoraIO-Community/aosl/blob/master/LICENSE) · [Pinned companion sources and license](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/aosl)
+
+### Agora RTC SDK for macOS 4.7.0 and companion frameworks
+
+The Mac build downloads the frameworks listed in [macos/sdk.json](macos/sdk.json), verifies the archive checksums, and bundles them in your local app. The manifest includes versions, download URLs, and SHA-256 hashes. Frameworks and compiled apps are not committed to Git. Review the SDK terms separately before distributing a Mac installer.
+
+### BlackHole 2ch
+
+Bridge accesses BlackHole through Core Audio. Users install the driver separately. Neither this repository nor the locally built Bridge app includes BlackHole source or a driver. BlackHole identifies its license as GPL-3.0. Linking to installation instructions does not grant permission to integrate, bundle, or redistribute the driver. For integration, follow Existential Audio's guidance.
+
+[Installation and FAQ](https://github.com/ExistentialAudio/BlackHole#installation) · [Licensing and integration](https://github.com/ExistentialAudio/BlackHole#can-i-integrate-blackhole-into-my-app)
+
+### Build dependencies
+
+- **ESP-IDF, Espressif components, and LVGL:** Provided by the developer's environment and the ESP-IDF Component Manager. Check the [component manifest](firmware/main/idf_component.yml), [version lock](firmware/dependencies.lock), and each installed version's license.
+- **[PyYAML](https://github.com/yaml/pyyaml):** Used only by local configuration tools.

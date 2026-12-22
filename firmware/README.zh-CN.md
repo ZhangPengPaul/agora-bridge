@@ -1,0 +1,29 @@
+# ESP32-S3 设备端
+
+[Agora Bridge](../README.zh-CN.md) · [English](README.md) · **简体中文**
+
+[从零构建、分区检查、首次及重新配网](../docs/firmware.zh-CN.md) · [配对和鉴权](../docs/rtc.zh-CN.md)
+
+`firmware/` 是独立的 ESP-IDF 工程。`main/CMakeLists.txt` 只链接所选板型。在仓库根目录执行 `python3 tools/build.py firmware`；不需要原来的机器人或桌面 Agent 项目。
+
+| 板型 | 显示 | 麦克风 | PSRAM |
+|---|---|---|---|
+| cores3 | 320×240，预览 320×208 | CoreS3 BSP，四通道取槽位 1 | Quad |
+| ad35-s3 | 480×320，预览 480×288 | ES7210，双通道取槽位 0 | Octal |
+
+- 硬件基线为 Wireless-Tag ESP32 Agent Dev Kit **AD35-S3 V1.1**：[厂商主板图](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf)、[厂商板级示例](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832)。按主板图及示例使用 ST7796U 8 位 I80（不是 RGB 光栅）、FT6336U、AW9523，I²C SDA=5/SCL=4，I²S MCLK/BCLK/WS/DIN=47/14/13/21。未启用扬声器。启动检查扩展器 ID 与触控应答；若不匹配先核实 PCB 版本，不盲试另一组引脚。
+
+## 结构
+
+- `sender.c` / `gate.h`：RTC 入会、仅允许配对 UID、按住说话和掉线撤权；`rtc_credentials.h` 从本机生成的私有头文件获取设备端凭据。
+- `network.c` / `wifi_setup.c` / `wifi_store.c`：两块板共用 LVGL 表单、取得 IP 后提交新配置、重新配网、存储故障降级。Wi-Fi 驱动使用 RAM；显式选择持久化的配置由 Bridge 管理。
+- `viewer.c` / `preview.h`：最新帧优先，独立解码任务，RGB565 双缓冲，JPEG 容量 128 KiB。断连和陈旧画面不继续显示。
+- `board.h` / `codec_input.c`：屏幕、触摸及麦克风接口。新增板型在 `boards/` 下增加板级实现、预设、分区表、`board.cmake` 和 `board_profile.h`；同步维护 `firmware/CMakeLists.txt`、`tools/setup.py`、`tools/build.py`、`tools/check_layout.py`、Mac 配对解析及测试。不同芯片还需要对应架构的 RTSA 和 AOSL。
+
+## 可选触摸诊断
+
+AD35-S3 构建时可追加 `--touch-diag`，普通构建默认关闭。串口 115200，配网完成后才打开诊断，不记录键盘输入、密码或音频内容。诊断版按键仍会正常发声。
+
+- 看到 `ptt_diag: ready after Wi-Fi setup` 后，在绿色按钮中央持续按住 5 秒再松手。用 `t`（设备毫秒）、`s`（最近的采样序号）对齐采样、LVGL 事件及麦克风状态，不以串口打印顺序判断先后。
+- `BAR` / `OUT` 表示有效单点位于按钮内 / 外；`EMPTY`、`MULTI`、`UP`、`EVENT`、`RANGE`、`I2C` 区分无点、多点、抬起、无效事件、越界和读失败。`dt` 为采样间隔（毫秒），`us` 为本次读取及判定耗时（微秒）。空闲采样只保留接触结束、长间隔及周期心跳，序号跳跃不一定是丢日志；队列溢出看 `dropped`。
+- 对照 `PRESSED`、`PRESS_LOST` / `RELEASED` 和 `MIC_OPEN`、`MIC_READY`、`FIRST_SENT`、`MIC_CLOSE`，按 `epoch` 和 `mic` 区分各次开麦。首帧发送成功只代表本机 SDK 接受，不能证明 Mac 已播放。

@@ -1,28 +1,38 @@
-# 验证清单
+# Testing Agora Bridge
 
-在仓库根目录，激活 ESP-IDF 的 Python 环境。所有测试只用合成凭据或本机构建物；不要把带凭据的二进制、配对文件及构建输出作为 CI 公开产物。
+[Agora Bridge](../README.md) · **English** · [简体中文](testing.zh-CN.md)
 
-## 离线回归
+Run the commands from the repository root with the ESP-IDF Python environment active. Use synthetic credentials for offline tests. Keep local binaries, pairing files, and build output out of public CI artifacts.
+
+## Offline checks
+
+Cache the SDKs and build dependencies first if you need to run without network access. The tests below do not join RTC or flash a device.
 
 ```sh
 sh tests/run.sh
 python3 tools/build.py macos --with-tests
 python3 -B tests/bundle_test.py
 sh tests/test_display.sh
-# 分别为两个板型生成配对并完成两次构建后：
+# After generating a pairing and building firmware for each of the two boards:
 python3 -B tests/firmware_images.py
 ```
 
-- `tests/run.sh`：YAML 和生成文件、模拟钥匙串、NVS 驱动替身、两板预览边界、音频、按住/松开、错误 UID 和断连行为。
-- `tests/test_display.sh`：AppKit 离屏菜单、跨屏选屏、旧帧隔离、模拟音频。需要能访问本机 WindowServer 的会话，不采集桌面。
-- `tests/firmware_images.py`：检查目标板、配对隔离、分区容量、Wi-Fi 组件、LVGL 键盘及 PSRAM 类型，不打印凭据。
-- `tests/test_screen_rtc.py` 是旧的 Mac 双进程 **联网、可计费** 彩色测试图工具，不属于离线回归。只支持独立的免 Token 测试项目，不要传 Token 模式文件。不会代替 Mac 与真板端到端试验。
+| Check | What it verifies |
+|---|---|
+| `tests/run.sh` | YAML and generated files, mock Keychain and NVS operations, preview limits on both boards, audio, press/release behavior, wrong UIDs, and disconnects. |
+| `tests/bundle_test.py` | The app can be installed into a temporary home directory, is signed and self-contained, and does not include local pairings. |
+| `tests/test_display.sh` | Offscreen AppKit menus, display switching, stale-frame isolation, and simulated audio. Requires a session with access to WindowServer. It does not capture your desktop. |
+| `tests/firmware_images.py` | Target board, credential separation, partition capacity, Wi-Fi components, LVGL keyboard, and PSRAM type. It does not print credentials. |
 
-## 需要设备和测试项目的验收
+**Separate, online test:** `tests/test_screen_rtc.py` runs a legacy two-process Mac color-chart test. It joins RTC and may incur charges. Use only an isolated App ID-only test project. Do not pass a token-mode pairing file. This is not a substitute for an end-to-end hardware test.
 
-1. 在干净的 CoreS3 和 AD35-S3 分别测试。记录原分区与固件备份位置；遵守[写入前检查](firmware.md)。配网表单在两种分辨率都应可用，密码不可见、无串口回显。
-2. 网络 A 选择 Save + join 后断电再上电，确认 5 秒后自动连接。点击 Change Wi-Fi，尝试错误密码，约 20 秒后回到表单；重新启动还应能使用 A。
-3. 网络 B 选择 Use once，重新上电仍连 A；屏幕顶部按住 3 秒，进入配网并将 B 保存。重新上电自动连接 B，断网时麦克风关闭。确认原厂网络键未被覆盖。
-4. 开启证书的项目：签发同频道、不同 UID 的两端 Token；错误 Token、过期 Token、错频道和交换 UID 均不能获取有效会话。按文档手工刷新并验证恢复。仅在允许免 Token 的隔离项目验证另一种模式。
-5. Mac 导入后保存、退出并再打开，验证钥匙串读取和板型选择。纯语音模式不采集屏幕。语音 + 屏幕时，板端应从 WAIT MAC 进入 HOLD TO TALK，串口出现 JPEG displayed 且 rejected 不增长。
-6. 先收好两屏敏感内容，勾选允许共享的屏幕后打开智能跟屏。让前台窗口内屏 → 外屏 → 内屏，单纯移动鼠标不切屏。一次按住说话期间重复切换，确认不掉线、正常复述、松手停发。最后停止语音并退出应用，检查默认输入恢复。
+## Hardware acceptance checklist
+
+Use a test project and follow the [pre-flash checks](firmware.md) first. These steps describe what to verify, not a claim that every case has passed on every board.
+
+1. **First boot:** Test a clean CoreS3 and AD35-S3 separately. Record where you backed up the original firmware and partition table. The Wi-Fi form should fit each screen. Passwords should be masked and absent from serial output.
+2. **Saved Wi-Fi:** Use **Save + join** on network A. Power-cycle the board and check that it reconnects after the five-second startup window. At the next boot, tap **Change Wi-Fi** and enter an incorrect password. The form should return after about 20 seconds. Restart and verify that A still works.
+3. **Temporary and replacement networks:** Join B with **Use once**. On reboot the board should still connect to A. Hold the top of the screen for three seconds, then save B. Verify that it reconnects to B on reboot, that a disconnect closes the mic, and that factory network keys remain unchanged.
+4. **Authentication:** Use a token-required project and issue separate tokens for two UIDs in one channel. Invalid tokens, expired tokens, a different channel, or swapped UID-bound tokens must not produce a working session. [Refresh the tokens](rtc.md) and confirm recovery. Test App ID only in a separate project that explicitly allows it.
+5. **Pairing and preview:** Import and save the pairing on the Mac. Quit and reopen Bridge to check Keychain access and board selection. Voice-only mode must not capture the screen. With the preview enabled, look for `WAIT MAC` → `HOLD TO TALK` and serial messages containing `JPEG displayed`. The `rejected` counter should not increase.
+6. **Two displays:** Hide private content on both screens. Allow the second display, enable Smart follow (`智能跟屏`), then move the foreground window from the built-in display to the external one and back. Moving only the pointer should not switch screens. Switch while holding the talk button and ask the voice app to repeat a few digits. Verify that the session stays connected, the digits match, and releasing the button stops audio. Stop the voice app and quit Bridge. Check that the previous default input is restored.
