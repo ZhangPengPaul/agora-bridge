@@ -1,0 +1,33 @@
+# All developer credentials and generated pairings stay outside git
+/*.yaml
+/*.yml
+!/config.example.yaml
+*.local.yaml
+*.local.yml
+*.local.json
+*.agorapair
+room
+settings.conf
+mic_local.h
+private_config.h
+*.elf
+.env
+.env.*
+*.key
+*.pem
+*.p12
+# Build directories, downloaded dependencies and device artifacts
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+*.bin
+*.map
+*.log
+*.app/
+*.dmg
+*.zip
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

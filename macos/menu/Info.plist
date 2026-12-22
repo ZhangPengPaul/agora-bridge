@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.agora-anywhere.AgoraBridge</string>
+    <key>CFBundleExecutable</key><string>AgoraBridge</string>
+    <key>CFBundleName</key><string>Agora Bridge</string>
+    <key>CFBundleDisplayName</key><string>Agora Bridge</string>
+    <key>CFBundleIconFile</key><string>Bridge.icns</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleShortVersionString</key><string>1.3.0</string>
+    <key>CFBundleVersion</key><string>6</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>LSMinimumSystemVersion</key><string>14.2</string>
+    <key>LSUIElement</key><true/>
+    <key>LSMultipleInstancesProhibited</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>仅在启用屏幕回传且配对设备在线时发送主屏，或在你选定的屏幕间智能跟随。纯语音模式不采集画面。</string>
+</dict>
+</plist>

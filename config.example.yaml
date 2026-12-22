@@ -1,0 +1,15 @@
+# Copy to config.local.yaml and chmod 600, or use tools/setup.py --init.
+device:
+  board: cores3                 # cores3 | ad35-s3
+agora:
+  auth_mode: token              # token (recommended) | app_id_only (isolated tests)
+  app_id: ""                    # 32 hex characters, NEVER the App Certificate
+  channel: auto                 # use the EXACT channel used to issue tokens
+  mac_uid: 1001
+  device_uid: 1002
+  mac_token: ""                 # RTC token bound to mac_uid
+  device_token: ""              # RTC token bound to device_uid
+video:
+  enabled: true                 # false = voice only
+  fps: 3
+  resolution: auto              # or e.g. [320, 180], even, no larger than the board preview
