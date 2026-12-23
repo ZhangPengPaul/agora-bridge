@@ -11,7 +11,9 @@
 
 Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**松开按键不代表停止共享屏幕。**
 
-**[v1.4.0 新增 ESP-Mosaico 支持](CHANGELOG.zh-CN.md)**。Mac 端为它增加了独立配对项，保留 CoreS3 和 AD35-S3 / 自定义配置。已在 CoreBoard V1.2 上完成真机联调。[查看 ESP-Mosaico 上手和升级指南 →](docs/mosaico.zh-CN.md)
+**[v1.4.1 更新](CHANGELOG.zh-CN.md)**：Mac 应用改用全球版 Agora RTC SDK，配对向导和中英文指南统一引导开发者使用 [Agora Console](https://console.agora.io/)。
+
+**从 v1.4.0 升级？** 如果配对仍有效，在 v1.4.1 源码目录运行 `python3 tools/build.py macos`，替换 Mac 应用即可。保留原有设置，无需重新配对或刷机。详见 [Mac 升级步骤](docs/mosaico.zh-CN.md#升级-mac-应用)。
 
 | 板型 | 配置值 | 芯片 / 已验证的 ESP-IDF | 屏幕 | 回传上限 | 底部按键 |
 |---|---|---|---|---|---|
@@ -28,7 +30,7 @@ Mac 应用和固件均需自行构建，不提供 Mac 安装包或已配对固�
 使用 macOS 14.2+、Xcode 命令行工具、Git，并在对应 ESP-IDF 的 Python 环境中安装 PyYAML。两端均需联网。克隆仓库后在仓库根目录执行命令，按板型**二选一**，不要混用 S3 和 S31 工具链。
 
 ```sh
-git clone https://github.com/ZhangPengPaul/agora-bridge.git
+git clone --branch v1.4.1 https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 

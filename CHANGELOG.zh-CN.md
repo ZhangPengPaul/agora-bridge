@@ -2,9 +2,17 @@
 
 [Agora Bridge](README.zh-CN.md) · [English](CHANGELOG.md) · **简体中文**
 
-## 尚未发布
+## v1.4.1 · 全球版 SDK 与 Agora 品牌统一
 
-- Mac 菜单、配对向导和文档统一使用 Agora 品牌，提供 Agora Console 和 Agora 官方文档入口。Mac 构建改为下载全球版 Agora RTC SDK 4.7.0 及配套组件，单独缓存。配对文件和设备固件保持不变。
+**从 v1.4.0 升级？** 只需运行 `python3 tools/build.py macos` 重新构建 Mac 应用。已有配对仍有效时可直接沿用。CoreS3、AD35-S3 和 ESP-Mosaico 均无需为本次更新重新刷机。
+
+- **Mac 1.4.1（build 8）**：菜单统一显示 **Agora RTC**。RTC SDK 版本仍为 4.7.0，改用 Agora 全球版下载源。
+- **构建**：首次从 `download.agora.io` 下载[锁定版本的 7 个组件](macos/sdk.json)，校验 SHA-256 后单独缓存到 `build/rtc/agora/`。无需清理旧缓存。
+- **配对**：向导和中英文指南统一使用 [Agora Console](https://console.agora.io/)。如果 Token 绑定了 UID，请在同一频道下为两个 UID 分别签发 Token。续期仍需手动操作。
+
+本次发布提供源码及指定的 ESP32-S3 RTSA 组件，不包含 Mac 安装包或已配对固件。验证覆盖 Mac 构建、签名与离线测试，未重新进行 RTC 真机联调。
+
+[快速开始](README.zh-CN.md) · [配对和 Token](docs/rtc.zh-CN.md) · [第三方说明](THIRD_PARTY_NOTICES.zh-CN.md)
 
 ## v1.4.0 · 新增 ESP-Mosaico 支持
 

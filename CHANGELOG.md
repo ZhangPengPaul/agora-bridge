@@ -2,9 +2,17 @@
 
 [Agora Bridge](README.md) · **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## Unreleased
+## v1.4.1 — Global SDK and Agora branding
 
-- The Mac menu now displays Agora RTC. The pairing wizard and guides link to Agora Console and Agora documentation. The Mac build downloads the global Agora RTC SDK 4.7.0 and its companion frameworks into a separate cache. Pairing files and firmware are unchanged.
+**Upgrading from v1.4.0?** Rebuild only the Mac app with `python3 tools/build.py macos`. Keep your working pairing and board firmware. No reflash is required for CoreS3, AD35-S3, or ESP-Mosaico.
+
+- **Mac 1.4.1 (build 8):** The menu now shows **Agora RTC**. The app still uses RTC SDK 4.7.0, now from the global Agora distribution.
+- **Build:** The first build downloads [seven pinned frameworks](macos/sdk.json) from `download.agora.io`, checks their SHA-256 hashes, and caches them in `build/rtc/agora/`. You can leave the old cache in place.
+- **Pairing:** The wizard and both language guides now use [Agora Console](https://console.agora.io/). For UID-bound tokens, use the same channel and issue one token per UID. Token renewal remains manual.
+
+This source release includes the specified ESP32-S3 RTSA components, not a Mac installer or pre-paired firmware. Verification covers Mac builds, signing, and offline tests, not a new live RTC session.
+
+[Quick start](README.md) · [Pairing and tokens](docs/rtc.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## v1.4.0 — ESP-Mosaico support
 

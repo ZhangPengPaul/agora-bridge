@@ -2,7 +2,7 @@
 
 [Agora Bridge](../README.zh-CN.md) · [English](mosaico.md) · **简体中文**
 
-**Agora Bridge v1.4.0 新增支持。** 用 ESP-Mosaico 触屏按住说话，在设备上查看 Mac 当前操作的屏幕。请使用同一版本的源码构建两端，v1.3.0 的 Mac 应用无法识别 `esp-mosaico` 配对。
+用 ESP-Mosaico 触屏按住说话，在设备上查看 Mac 当前操作的屏幕。首次配对时请使用同一版本的源码构建两端。Mac 从 v1.4.0 起支持 ESP-Mosaico，已有 v1.4.0 用户[只需升级 Mac 应用](#升级-mac-应用)即可使用 v1.4.1。
 
 | 验证范围 | 结果 |
 |---|---|
@@ -52,6 +52,8 @@ python3 tools/build.py macos
 
 ## 升级 Mac 应用
 
+如果 v1.4.0 的配对凭据仍有效，在 v1.4.1 源码目录运行 `python3 tools/build.py macos`，完成下面的第 1、2 步，确认选中原来的设备配置后启动桥接。无需再次导入或刷机。本地重新构建后，macOS 可能要求重新授予录屏权限。
+
 1. 退出旧版。如果存在 `~/Library/Application Support/Agora Bridge/settings.conf`，请先备份，同时保留原有的私有配对文件。设置文件只保存钥匙串引用，不是 Token 本身的备份。
 2. 将 `build/Agora Bridge.app` 移到 `~/Applications`。需要回滚时可将旧应用压缩为 ZIP 保留，避免误开旧版。以暂停模式启动：
 
@@ -59,7 +61,7 @@ python3 tools/build.py macos
 open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 ```
 
-3. 打开「设备与桥接设置…」→「导入配对文件…」，选择 `build/private/esp-mosaico/mac.agorapair`，确认已选 **ESP-Mosaico** 再保存。若设备菜单里没有此项，先确认打开的是 **1.4.0（build 7）**，不必先改凭据或文件权限。
+3. 打开「设备与桥接设置…」→「导入配对文件…」，选择 `build/private/esp-mosaico/mac.agorapair`，确认已选 **ESP-Mosaico** 再保存。若设备菜单里没有此项，先确认打开的是新版 **1.4.1（build 8）**，不必先改凭据或文件权限。
 4. 首次保存 Mosaico 配对时，设置文件会升级到 **v3**，保留 CoreS3、AD35-S3 / 自定义配对和未变更的钥匙串引用。**v1.3.0 不支持 v3**。降级时请先退出 Bridge，再同时恢复旧版应用和旧设置。只保存 S3 配对时仍使用 v2 格式。
 
 ## 写入前检查

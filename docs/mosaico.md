@@ -2,7 +2,7 @@
 
 [Agora Bridge](../README.md) · **English** · [简体中文](mosaico.zh-CN.md)
 
-**New in Agora Bridge v1.4.0.** Use the ESP-Mosaico touchscreen to talk to a Mac voice app and view the active display. Build both endpoints from the same checkout. The Mac app in v1.3.0 does not recognize the `esp-mosaico` pairing.
+Use the ESP-Mosaico touchscreen to talk to a Mac voice app and view the active display. For a new pairing, build both endpoints from the same checkout. ESP-Mosaico support starts with Mac v1.4.0. If you already use that version, [upgrade only the Mac app](#upgrade-the-mac-app) for v1.4.1.
 
 | What was tested | Result |
 |---|---|
@@ -52,6 +52,8 @@ The wizard shows the channel and both UIDs before prompting for tokens. Choose a
 
 ## Upgrade the Mac app
 
+For an existing v1.4.0 pairing with valid credentials, run `python3 tools/build.py macos` from the v1.4.1 source. Follow steps 1–2, check that your saved profile is selected, then start Bridge. Skip the import and board flashing steps. macOS may ask you to grant screen recording permission again after a local rebuild.
+
 1. Quit the old app. Back up `~/Library/Application Support/Agora Bridge/settings.conf` if present and keep your original private pairing files. The settings file holds Keychain references, not a backup of the tokens themselves.
 2. Move `build/Agora Bridge.app` to `~/Applications`. To avoid accidentally launching an older copy, keep any rollback app in a ZIP archive. Start the installed app paused:
 
@@ -59,7 +61,7 @@ The wizard shows the channel and both UIDs before prompting for tokens. Choose a
 open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 ```
 
-3. Open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/esp-mosaico/mac.agorapair`. Check that **ESP-Mosaico** is selected, then save. If it is missing from the device menu, check that you launched **1.4.0 (build 7)** before changing credentials or file permissions.
+3. Open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/esp-mosaico/mac.agorapair`. Check that **ESP-Mosaico** is selected, then save. If it is missing from the device menu, check that you opened the new app (**1.4.1, build 8**) before changing credentials or file permissions.
 4. The first save with an ESP-Mosaico profile upgrades the settings file to **v3**, retaining CoreS3 and AD35-S3/custom pairings and unchanged Keychain references. **v1.3.0 cannot read v3.** To downgrade, quit Bridge and restore your earlier app and settings together. Saving only S3 profiles still uses v2.
 
 ## Before any write

@@ -13,7 +13,9 @@ Agora Bridge routes audio and video. Your voice app handles speech recognition a
 
 > **Releasing the button stops the microphone, not screen sharing.** Pause or quit Bridge to stop sharing. An active RTC session continues to use RTC resources.
 
-**[New in v1.4.0](CHANGELOG.md):** ESP-Mosaico has its own Mac pairing slot alongside CoreS3 and AD35-S3/custom. The Mac and board were tested together on CoreBoard V1.2. [ESP-Mosaico setup and upgrade guide →](docs/mosaico.md)
+**[New in v1.4.1](CHANGELOG.md):** The Mac app uses the global Agora RTC SDK distribution. The pairing wizard and both language guides point to [Agora Console](https://console.agora.io/).
+
+**Upgrading from v1.4.0?** With a working pairing, run `python3 tools/build.py macos` from the v1.4.1 source and replace the Mac app. Keep your settings and board firmware. You don't need to pair again or reflash the board for this update. [Mac upgrade steps](docs/mosaico.md#upgrade-the-mac-app)
 
 | Board | Configuration value | Chip / tested ESP-IDF | Display | Max preview | Talk button |
 |---|---|---|---|---|---|
@@ -30,7 +32,7 @@ Read the [third-party notices](THIRD_PARTY_NOTICES.md) before deploying. In part
 You need macOS 14.2 or later, Xcode Command Line Tools, Git, and PyYAML in your board's ESP-IDF Python environment. Both endpoints need internet access. Use **one** of the two build paths below. Do not mix the S3 and S31 toolchains.
 
 ```sh
-git clone https://github.com/ZhangPengPaul/agora-bridge.git
+git clone --branch v1.4.1 https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
