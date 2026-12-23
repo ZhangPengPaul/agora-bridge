@@ -4,6 +4,8 @@
 
 This guide covers the M5Stack CoreS3 and Wireless-Tag AD35-S3 V1.1. The build tools do not flash the board. **Check the actual device before choosing a flash command.** The two supported partition layouts are not universal factory defaults.
 
+> For ESP32-S31, use the [ESP-Mosaico guide](mosaico.md) instead. The commands below are for ESP32-S3 only.
+
 ## 1. Prepare the dependencies
 
 Install [ESP-IDF 5.4.1 for ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/get-started/index.html), Git, and Python 3.9 or later. From the repository root:

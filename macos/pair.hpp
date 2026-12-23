@@ -52,6 +52,14 @@ struct Pair {
         if (!token.empty()) credential("token", token);
     }
 
+    static bool fitsPreset(const std::string &name, const VideoConfig &box) {
+        if (!box.valid()) return false;
+        if (name == "cores3") return box.validForCoreS3();
+        if (name == "esp-mosaico") return box.width <= 480 && box.height <= 416;
+        if (name == "ad35-s3") return box.width <= 480 && box.height <= 288;
+        return false;
+    }
+
     // Generated mac.agorapair and the original read-only CoreS3 room file.
     explicit Pair(const char *path) {
         struct stat meta {};
@@ -64,14 +72,13 @@ struct Pair {
         if (first == "agora-pair-v2") {
             std::string name, mode, media, w, h, rate, secret;
             if (!(f >> name >> mode >> media >> w >> h >> rate >> project >> channel >> peer >> local >> secret) ||
-                (name != "cores3" && name != "ad35-s3") || (media != "screen" && media != "voice"))
+                (media != "screen" && media != "voice"))
                 throw std::runtime_error("Invalid profile");
             *this = Pair(project,channel,positiveNumber(peer),positiveNumber(local),credential(mode,secret));
             preset = name;
             share = media == "screen";
             video = {videoNumber(w),videoNumber(h),videoNumber(rate)};
-            if (!video.valid() || (name=="cores3" ? !video.validForCoreS3() :
-                                   video.width>480 || video.height>288))
+            if (!fitsPreset(name, video))
                 throw std::runtime_error("Invalid board preview");
         } else {
             if (!(f >> channel >> peer >> local)) throw std::runtime_error("Invalid legacy pairing");

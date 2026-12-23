@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include "esp_lvgl_port.h"
 
-// Each board registers one landscape LVGL display and one aligned touch input.
+// Each board registers one LVGL display and one aligned touch input.
 // The microphone is constructed lazily on the first authorized press.
 esp_err_t board_display_start(void);
 esp_err_t board_backlight_on(void);

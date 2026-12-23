@@ -21,7 +21,10 @@ def partitions(folder):
 
 class Images(unittest.TestCase):
     def test_boards(self):
-        for board, psram, capacity in (('cores3','QUAD',0x800000),('ad35-s3','OCT',0x177000)):
+        cases=[('cores3','QUAD',0x800000),('ad35-s3','OCT',0x177000)]
+        if (ROOT/'build/fw-esp-mosaico').exists():
+            cases.append(('esp-mosaico','OCT',0x500000))
+        for board, psram, capacity in cases:
             with self.subTest(board=board):
                 priv = ROOT/'build/private'/board
                 fields = (priv/'mac.agorapair').read_bytes().split()
@@ -31,14 +34,25 @@ class Images(unittest.TestCase):
                 folder=ROOT/'build'/('fw-'+board)
                 project=json.loads((folder/'project_description.json').read_text())
                 self.assertEqual(project['app_bin'],'agora_bridge_'+board.replace('-','_')+'.bin')
-                self.assertEqual(project['target'],'esp32s3')
+                square = board == 'esp-mosaico'
+                self.assertEqual(project['target'],'esp32s31' if square else 'esp32s3')
                 cfg=(folder/'sdkconfig').read_text()
                 for option in [f'CONFIG_SPIRAM_MODE_{psram}=y','CONFIG_LV_USE_KEYBOARD=y','CONFIG_LV_USE_TEXTAREA=y']:
                     self.assertTrue(option in cfg)
                 self.assertFalse('CONFIG_ESP_WIFI_NVS_ENABLED=y' in cfg)
                 entries=partitions(folder)
-                self.assertEqual(entries[b'factory'], (0,0,0x10000,capacity))
-                self.assertEqual(entries[b'nvs'], (1,2,0x9000,0x6000))
+                if square:
+                    self.assertEqual(entries[b'ota_0'], (0,16,0x20000,capacity))
+                    self.assertEqual(entries[b'ota_1'], (0,17,0x520000,capacity))
+                    self.assertEqual(entries[b'otadata'], (1,0,0xd000,0x2000))
+                    self.assertEqual(entries[b'nvs'], (1,2,0x9000,0x4000))
+                    link=(folder/'agora_bridge_esp_mosaico.map').read_text()
+                    self.assertTrue('/lib/riscv32/libagora-rtc-sdk.a(' in link)
+                    self.assertFalse('/lib/xtensa/' in link or 'libagora-rtc-sdk.a(aosl_' in link)
+                    self.assertIn('libaosl.a(aosl_task_stack.c.obj)',link)
+                else:
+                    self.assertEqual(entries[b'factory'], (0,0,0x10000,capacity))
+                    self.assertEqual(entries[b'nvs'], (1,2,0x9000,0x6000))
                 image=(folder/project['app_bin']).read_bytes()
                 self.assertLessEqual((len(image)+4095)&~4095,capacity)
                 self.assertTrue(app in image and channel in image)
@@ -53,9 +67,26 @@ class Images(unittest.TestCase):
                 self.assertEqual(b'desk_wifi' in image,board=='cores3')
                 self.assertTrue(b'agora_bridge' in image and b'Change Wi-Fi' in image)
                 sources=[Path(x['file']) for x in json.loads((folder/'compile_commands.json').read_text())]
-                self.assertEqual({p.parent.name for p in sources if '/firmware/boards/' in str(p)}, {board})
+                self.assertEqual({p.parent.name for p in sources if '/firmware/boards/' in str(p) and 'managed_components' not in p.parts}, {board})
                 names={p.name for p in sources if '/firmware/' in str(p)}
                 self.assertTrue({'sender.c','viewer.c','network.c','codec_input.c','wifi_setup.c','wifi_store.c'} <= names)
+
+
+    def test_mosaico_offline(self):
+        folder = ROOT/'build/fw-esp-mosaico-self-test'
+        if not folder.exists():
+            self.skipTest('Optional ESP-Mosaico offline image not built')
+        target = 'agora_bridge_mosaico_self_test'
+        image = (folder/(target+'.bin')).read_bytes()
+        self.assertEqual(int.from_bytes(image[12:14],'little'),32)
+        self.assertIn(b'HOLD TO TEST MIC',image)
+        self.assertNotIn(b'Change Wi-Fi',image)
+        self.assertNotIn('libagora-rtc-sdk.a', (folder/(target+'.map')).read_text())
+        commands = (folder/'compile_commands.json').read_text()
+        self.assertFalse('build/private/' in commands or '/sender.c"' in commands)
+        for p in (ROOT/'build/private').glob('*/mac.agorapair'):
+            fields = p.read_bytes().split()
+            self.assertFalse(any(value in image for value in (fields[7], fields[8], fields[11]) if len(value)>=16))
 
 
 if __name__=='__main__':

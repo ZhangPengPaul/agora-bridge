@@ -6,14 +6,14 @@ umask 077
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 python3 -B tests/test_config.py
-for board in cores3 ad35-s3; do
+for board in cores3 ad35-s3 esp-mosaico; do
     flag="-DBRIDGE_BOARD_PROFILE=\"firmware/boards/$board/board_profile.h\""
     cc -std=c11 -Wall -Wextra -Werror "$flag" tests/board_test.c -o "$out/board"
     "$out/board" "$board"
     cc -std=c11 -Wall -Wextra -Werror "$flag" -Itests/fakes firmware/wifi_store.c tests/wifi_store.c -o "$out/wifi"
     "$out/wifi"
 done
-for unit in profile preview rx_diag rx_probe test_log touch_trace; do
+for unit in profile preview rx_diag rx_probe test_log touch_trace mosaico; do
     cc -std=c11 -Wall -Wextra -Werror tests/"$unit".c -o "$out/$unit"
     "$out/$unit"
 done

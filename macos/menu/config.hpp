@@ -19,23 +19,42 @@ struct MediaProfile {
     VideoConfig video;
 };
 
+// Values match the menu order. AD35-S3 and manual profiles retain the v2 slot.
+enum class DeviceSlot { Core, Custom, Mosaico };
+
 struct BridgeSettings {
-    bool coreS3 = true;
-    MediaProfile core{true, {}}, custom{false, {640, 360, 5}};
-    std::optional<Pair> corePair, customPair;
-    std::array<std::string,2> references{};
+    DeviceSlot device = DeviceSlot::Core;
+    MediaProfile core{true, {}}, custom{false, {640, 360, 5}}, mosaico{false, {480, 416, 3}};
+    std::optional<Pair> corePair, customPair, mosaicoPair;
+    std::array<std::string,3> references{};
+
+    bool isCore() const { return device == DeviceSlot::Core; }
+    bool isMosaico() const { return device == DeviceSlot::Mosaico; }
+    bool isAD35() const { return device == DeviceSlot::Custom && customPair && customPair->preset == "ad35-s3"; }
+    const char *preset() const {
+        return isCore() ? "cores3" : isMosaico() ? "esp-mosaico" : isAD35() ? "ad35-s3" : "custom";
+    }
+    MediaProfile &active() { return isCore() ? core : isMosaico() ? mosaico : custom; }
+    const MediaProfile &active() const { return isCore() ? core : isMosaico() ? mosaico : custom; }
+    std::optional<Pair> &selectedPair() { return isCore() ? corePair : isMosaico() ? mosaicoPair : customPair; }
+    const std::optional<Pair> &selectedPair() const {
+        return isCore() ? corePair : isMosaico() ? mosaicoPair : customPair;
+    }
     void importPair(const char *path) {
         Pair p(path);
         if (p.preset.empty()) throw std::runtime_error("Import a generated mac.agorapair");
-        coreS3 = p.preset == "cores3";
-        (coreS3 ? core : custom) = {p.share, p.video};
-        (coreS3 ? corePair : customPair) = std::move(p);
+        device = p.preset == "cores3" ? DeviceSlot::Core :
+                 p.preset == "esp-mosaico" ? DeviceSlot::Mosaico : DeviceSlot::Custom;
+        active() = {p.share, p.video};
+        selectedPair() = std::move(p);
     }
-    const MediaProfile &active() const { return coreS3 ? core : custom; }
-    bool isAD35() const { return customPair && customPair->preset == "ad35-s3"; }
     void validate() const {
-        if (!core.video.validForCoreS3() || !custom.video.valid() || (!coreS3 && !customPair) ||
-            (isAD35() && (custom.video.width>480 || custom.video.height>288)))
+        if (!core.video.validForCoreS3() || !custom.video.valid() ||
+            (!isCore() && !selectedPair()) || !Pair::fitsPreset("esp-mosaico", mosaico.video) ||
+            (mosaicoPair && mosaicoPair->preset != "esp-mosaico") ||
+            (corePair && corePair->preset != "cores3") ||
+            (customPair && !customPair->preset.empty() && customPair->preset != "custom" &&
+             (customPair->preset != "ad35-s3" || !Pair::fitsPreset("ad35-s3", custom.video))))
             throw std::invalid_argument("Invalid device settings");
     }
 };
@@ -52,7 +71,7 @@ class BridgeStore {
         if (!(in >> auth)) throw std::runtime_error("Missing pair record");
         if (auth == "-") return std::nullopt;
         if (!(in >> preset >> project >> channel >> remote >> local >> key) ||
-            (preset != "cores3" && preset != "ad35-s3" && preset != "custom"))
+            (preset != "cores3" && preset != "ad35-s3" && preset != "esp-mosaico" && preset != "custom"))
             throw std::runtime_error("Incomplete pairing");
         if (auth == "token") {
             if (!vault || key == "-") throw std::runtime_error("Missing Keychain reference");
@@ -86,26 +105,32 @@ class BridgeStore {
           file(folder / "settings.conf"), vault(secrets) {}
     Pair resolve(const BridgeSettings &settings) const {
         settings.validate();
-        if (!settings.coreS3) return *settings.customPair;
-        return settings.corePair ? *settings.corePair : Pair(legacy.c_str());
+        const auto &pair = settings.selectedPair();
+        return pair ? *pair : Pair(legacy.c_str());
     }
     BridgeSettings load() const {
         BridgeSettings result;
         if (!privatePath(folder, true) || !privatePath(file, false)) {
-            result.coreS3 = std::filesystem::exists(legacy);
+            result.device = std::filesystem::exists(legacy) ? DeviceSlot::Core : DeviceSlot::Custom;
             return result;
         }
         std::ifstream in(file);
         std::string version, device, app, channel, remote, local, extra;
-        if (!(in >> version >> device) || (version != "agora-bridge-v1" && version != "agora-bridge-v2") ||
-            (device != "cores3" && device != "custom"))
+        if (!(in >> version >> device)) throw std::runtime_error("Incomplete settings");
+        bool v3 = version == "agora-bridge-v3";
+        if (!v3 && version != "agora-bridge-v1" && version != "agora-bridge-v2")
             throw std::runtime_error("Unknown bridge settings");
-        result.coreS3 = device == "cores3";
+        if (device == "cores3") result.device = DeviceSlot::Core;
+        else if (device == "custom") result.device = DeviceSlot::Custom;
+        else if (v3 && device == "esp-mosaico") result.device = DeviceSlot::Mosaico;
+        else throw std::runtime_error("Unknown device");
         result.core = readProfile(in);
         result.custom = readProfile(in);
-        if (version == "agora-bridge-v2") {
+        if (v3) result.mosaico = readProfile(in);
+        if (v3 || version == "agora-bridge-v2") {
             result.corePair = readPair(in, result.references[0]);
             result.customPair = readPair(in, result.references[1]);
+            if (v3) result.mosaicoPair = readPair(in, result.references[2]);
         } else {
             if (!(in >> app)) throw std::runtime_error("Incomplete settings");
             if (app != "-") {
@@ -121,25 +146,37 @@ class BridgeStore {
         (void)resolve(settings);
         if (!privatePath(folder, true) && mkdir(folder.c_str(), 0700))
             throw std::runtime_error("Cannot create settings folder");
-        privatePath(file, false);
+        // Refuse to replace another profile if startup could not read its Keychain item.
+        const BridgeSettings previous = load();
+        if (previous.references != settings.references)
+            throw std::runtime_error("Pairing settings changed; reopen Bridge");
         std::ostringstream out;
-        out << "agora-bridge-v2 " << (settings.coreS3 ? "cores3" : "custom") << '\n';
-        for (auto profile : {settings.core, settings.custom}) {
+        // Keep writing v2 until a Mosaico profile is actually saved.
+        const bool v3 = settings.mosaicoPair.has_value();
+        out << (v3 ? "agora-bridge-v3 " : "agora-bridge-v2 ")
+            << (settings.isCore() ? "cores3" : settings.isMosaico() ? "esp-mosaico" : "custom") << '\n';
+        auto writeProfile = [&](const MediaProfile &profile) {
             auto v = profile.video;
             out << (profile.shareScreen ? "screen " : "voice ") << v.width << ' ' << v.height << ' ' << v.fps << '\n';
-        }
+        };
+        writeProfile(settings.core);
+        writeProfile(settings.custom);
+        if (v3) writeProfile(settings.mosaico);
         // Commit the new Keychain records first. Until the atomic rename
         // succeeds the old settings and their secrets are still usable.
-        std::array<std::string,2> refs{};
+        std::array<std::string,3> refs{};
         try {
-            size_t i = 0;
-            for (const auto *slot : {&settings.corePair, &settings.customPair}) {
-                auto &key = refs[i++];
-                if (!*slot) { out << "-\n"; continue; }
-                const auto &p = **slot;
+            const std::optional<Pair> *slots[] = {&settings.corePair, &settings.customPair, &settings.mosaicoPair};
+            const std::optional<Pair> *old[] = {&previous.corePair, &previous.customPair, &previous.mosaicoPair};
+            for (size_t i = 0; i < (v3 ? 3u : 2u); ++i) {
+                auto &key = refs[i];
+                if (!*slots[i]) { out << "-\n"; continue; }
+                const auto &p = **slots[i];
                 if (p.rtcToken()) {
                     if (!vault) throw std::runtime_error("Keychain unavailable");
-                    key = vault->add(p.token);
+                    // Adding Mosaico must not rotate the other boards' existing references.
+                    key = (*old[i] && (*old[i])->token == p.token)
+                        ? previous.references[i] : vault->add(p.token);
                     if (key.empty()) throw std::runtime_error("Missing Keychain item");
                 }
                 out << (p.rtcToken() ? "token " : "app_id_only ")
@@ -157,10 +194,12 @@ class BridgeStore {
                 throw std::runtime_error("Cannot save settings");
             }
         } catch (...) {
-            for (const auto &key : refs) if (!key.empty()) vault->remove(key);
+            for (size_t i = 0; i < refs.size(); ++i)
+                if (!refs[i].empty() && refs[i] != previous.references[i]) vault->remove(refs[i]);
             throw;
         }
         settings.references.swap(refs);
-        if (vault) for (const auto &key : refs) if (!key.empty()) vault->remove(key);
+        if (vault) for (size_t i = 0; i < refs.size(); ++i)
+            if (!refs[i].empty() && refs[i] != settings.references[i]) vault->remove(refs[i]);
     }
 };

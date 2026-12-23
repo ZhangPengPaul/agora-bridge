@@ -15,7 +15,7 @@ except ImportError:
     raise SystemExit('Use the ESP-IDF Python environment or install PyYAML (python3 -m pip install PyYAML).')
 
 ROOT = Path(__file__).resolve().parents[1]
-BOARDS = {'cores3': (320, 208), 'ad35-s3': (480, 288)}
+BOARDS = {'cores3': (320, 208), 'ad35-s3': (480, 288), 'esp-mosaico': (480, 416)}
 TOKEN = re.compile(r'00[67][A-Za-z0-9+/=_-]{29,509}')
 
 
@@ -47,7 +47,7 @@ def channel():
 def check(data, *, renewing=False):
     mapping(data, 'device agora video')
     b = mapping(data['device'], 'board')['board']
-    require(isinstance(b,str) and b in BOARDS, 'Select cores3 or ad35-s3')
+    require(isinstance(b,str) and b in BOARDS, 'Select cores3, ad35-s3 or esp-mosaico')
     a = mapping(data['agora'], 'app_id auth_mode channel device_uid mac_uid device_token mac_token')
     require(all(isinstance(a[k], str) for k in ('app_id','channel','device_token','mac_token')),
             'Quote the App ID, channel and token fields')
@@ -103,7 +103,7 @@ def tokens(a):
 
 def wizard():
     data = yaml.safe_load((ROOT/'config.example.yaml').read_text())
-    data['device']['board'] = input('Board [cores3 / ad35-s3] (cores3): ').strip() or 'cores3'
+    data['device']['board'] = input('Board [cores3 / ad35-s3 / esp-mosaico] (cores3): ').strip() or 'cores3'
     a = data['agora']
     a['app_id'] = input('Agora App ID: ').strip()
     a['auth_mode'] = input('Authentication [token / app_id_only] (token): ').strip() or 'token'

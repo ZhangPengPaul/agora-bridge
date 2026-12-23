@@ -1,4 +1,4 @@
-# ESP32-S3 设备端
+# ESP32-S3 与 ESP32-S31 设备端
 
 [Agora Bridge](../README.zh-CN.md) · [English](README.md) · **简体中文**
 
@@ -10,13 +10,16 @@
 |---|---|---|---|
 | cores3 | 320×240，预览 320×208 | CoreS3 BSP，四通道取槽位 1 | Quad |
 | ad35-s3 | 480×320，预览 480×288 | ES7210，双通道取槽位 0 | Octal |
+| [esp-mosaico](../docs/mosaico.zh-CN.md) | 480×480，预览 480×416 | ES8311，双通道取槽位 0 | Octal |
+
+S31 有[独立的 IDF 6.1 入口](boards/esp-mosaico/CMakeLists.txt)与组件锁，复用麦克风、配对、Wi-Fi、按住说话和 JPEG 处理。S3 工程不加载 S31 的组件。
 
 - 硬件基线为 Wireless-Tag ESP32 Agent Dev Kit **AD35-S3 V1.1**：[厂商主板图](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf)、[厂商板级示例](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832)。按主板图及示例使用 ST7796U 8 位 I80（不是 RGB 光栅）、FT6336U、AW9523，I²C SDA=5/SCL=4，I²S MCLK/BCLK/WS/DIN=47/14/13/21。未启用扬声器。启动检查扩展器 ID 与触控应答；若不匹配先核实 PCB 版本，不盲试另一组引脚。
 
 ## 结构
 
 - `sender.c` / `gate.h`：RTC 入会、仅允许配对 UID、按住说话和掉线撤权；`rtc_credentials.h` 从本机生成的私有头文件获取设备端凭据。
-- `network.c` / `wifi_setup.c` / `wifi_store.c`：两块板共用 LVGL 表单、取得 IP 后提交新配置、重新配网、存储故障降级。Wi-Fi 驱动使用 RAM；显式选择持久化的配置由 Bridge 管理。
+- `network.c` / `wifi_setup.c` / `wifi_store.c`：各板共用 LVGL 表单、取得 IP 后提交新配置、重新配网、存储故障降级。Wi-Fi 驱动使用 RAM；显式选择持久化的配置由 Bridge 管理。
 - `viewer.c` / `preview.h`：最新帧优先，独立解码任务，RGB565 双缓冲，JPEG 容量 128 KiB。断连和陈旧画面不继续显示。
 - `board.h` / `codec_input.c`：屏幕、触摸及麦克风接口。新增板型在 `boards/` 下增加板级实现、预设、分区表、`board.cmake` 和 `board_profile.h`；同步维护 `firmware/CMakeLists.txt`、`tools/setup.py`、`tools/build.py`、`tools/check_layout.py`、Mac 配对解析及测试。不同芯片还需要对应架构的 RTSA 和 AOSL。
 

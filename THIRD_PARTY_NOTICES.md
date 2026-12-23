@@ -17,6 +17,12 @@ The firmware build checks the API header and static library against their expect
 
 ## Obtained separately
 
+### ESP-Mosaico (ESP32-S31)
+
+The [pinned RTSA Lite 1.10.1 build 1366494 and companion AOSL port](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack) are downloaded separately. Their SDK and license terms still apply; they are not bundled or relicensed. The S31 [manifest](firmware/boards/esp-mosaico/main/idf_component.yml) and [lockfile](firmware/boards/esp-mosaico/dependencies.lock) are separate from the S3 project.
+
+CO5300 register settings in the Bridge display driver are adapted from the [Espressif Mosaico BSP](https://github.com/esp-mosaico/esp-mosaico-bsp/blob/587a20eaa284deee6db8bbdae1317638aaeecaf6/components/esp-mosaico-bsp/onboard/display.c), Copyright 2026 Espressif Systems (Shanghai) CO LTD, [Apache-2.0](LICENSE). Changes include LVGL port integration, aligned partial updates and initial brightness.
+
 ### AOSL for ESP32-S3
 
 **The AOSL license has additional conditions. It is not the standard Apache-2.0 license.** These conditions restrict hosting AOSL or its derivatives on end-user devices, the scope of applications, and competitive uses. Downloading AOSL separately does not remove those conditions. Before deploying to ESP32 devices or distributing firmware, confirm that the rights holder authorizes your use.

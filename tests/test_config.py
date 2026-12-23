@@ -71,6 +71,24 @@ class Config(unittest.TestCase):
         self.generate()
         self.assertIn(c,header.read_text())
 
+    def test_mosaico(self):
+        self.values['device']['board']='esp-mosaico'
+        self.generate()
+        folder=self.out/'esp-mosaico'
+        pair=(folder/'mac.agorapair').read_text()
+        self.assertEqual(pair.split()[:7],['agora-pair-v2','esp-mosaico','token','screen','480','416','3'])
+        self.assertNotIn(device,pair)
+        self.assertNotIn(mac,(folder/'mic_local.h').read_text())
+        for resolution in ([480,418],[482,416],[480,480]):
+            self.values['video']['resolution']=resolution
+            self.generate(False)
+        self.assertEqual(pair,(folder/'mac.agorapair').read_text())
+        self.values['video'].update(enabled=False, resolution=[480,312])
+        self.a.update(auth_mode='app_id_only',mac_token='',device_token='')
+        self.generate()
+        self.assertIn('voice', (folder/'mac.agorapair').read_text())
+        self.assertIn('MIC_TOKEN NULL',(folder/'mic_local.h').read_text())
+
     def test_reject_invalid(self):
         self.generate(False,0o644)
         for key,value in [('app_id','bad'),('device_uid',0),('device_uid',1001),('mac_uid',True),

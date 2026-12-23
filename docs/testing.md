@@ -13,13 +13,13 @@ sh tests/run.sh
 python3 tools/build.py macos --with-tests
 python3 -B tests/bundle_test.py
 sh tests/test_display.sh
-# After generating a pairing and building firmware for each of the two boards:
+# After generating a pairing and building firmware for each of two S3 boards (also checks any existing S31 builds):
 python3 -B tests/firmware_images.py
 ```
 
 | Check | What it verifies |
 |---|---|
-| `tests/run.sh` | YAML and generated files, mock Keychain and NVS operations, preview limits on both boards, audio, press/release behavior, wrong UIDs, and disconnects. |
+| `tests/run.sh` | YAML and generated files, mock Keychain and NVS operations, preview limits on all three boards, audio, press/release behavior, wrong UIDs, and disconnects. |
 | `tests/bundle_test.py` | The app can be installed into a temporary home directory, is signed and self-contained, and does not include local pairings. |
 | `tests/test_display.sh` | Offscreen AppKit menus, display switching, stale-frame isolation, and simulated audio. Requires a session with access to WindowServer. It does not capture your desktop. |
 | `tests/firmware_images.py` | Target board, credential separation, partition capacity, Wi-Fi components, LVGL keyboard, and PSRAM type. It does not print credentials. |
@@ -29,6 +29,8 @@ python3 -B tests/firmware_images.py
 ## Hardware acceptance checklist
 
 Use a test project and follow the [pre-flash checks](firmware.md) first. These steps describe what to verify, not a claim that every case has passed on every board.
+
+For [ESP-Mosaico](mosaico.md), verify the offline mic test, touch orientation and both OTA slots independently. Do not use S3 flashing instructions. With the new Mac app, import all three profiles and verify that changing one profile preserves the other two.
 
 1. **First boot:** Test a clean CoreS3 and AD35-S3 separately. Record where you backed up the original firmware and partition table. The Wi-Fi form should fit each screen. Passwords should be masked and absent from serial output.
 2. **Saved Wi-Fi:** Use **Save + join** on network A. Power-cycle the board and check that it reconnects after the five-second startup window. At the next boot, tap **Change Wi-Fi** and enter an incorrect password. The form should return after about 20 seconds. Restart and verify that A still works.

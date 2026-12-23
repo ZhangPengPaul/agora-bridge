@@ -1,6 +1,6 @@
 # Copy to config.local.yaml and chmod 600, or use tools/setup.py --init.
 device:
-  board: cores3                 # cores3 | ad35-s3
+  board: cores3                 # cores3 | ad35-s3 | esp-mosaico
 agora:
   auth_mode: token              # token (recommended) | app_id_only (isolated tests)
   app_id: ""                    # 32 hex characters, NEVER the App Certificate

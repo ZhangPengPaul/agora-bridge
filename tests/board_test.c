@@ -8,9 +8,10 @@
 int main(int argc, char **argv) {
     assert(argc == 2);
     const int core = !strcmp(argv[1], "cores3");
-    const int w = core ? 320 : 480, h = core ? 208 : 288;
+    const int square = !strcmp(argv[1], "esp-mosaico");
+    const int w = core ? 320 : 480, h = core ? 208 : square ? 416 : 288;
     assert(PREVIEW_WIDTH == w && PREVIEW_HEIGHT == h);
-    assert(PTT_BAR_HEIGHT == 32 && PREVIEW_HEIGHT + PTT_BAR_HEIGHT == BOARD_HEIGHT);
+    assert(PTT_BAR_HEIGHT == (square ? 64 : 32) && PREVIEW_HEIGHT + PTT_BAR_HEIGHT == BOARD_HEIGHT);
     uint8_t data[] = {255,216,255,192,0,11,8,h >> 8,h,w >> 8,w,1,1,17,0,
                       255,218,0,8,1,1,0,0,63,0,17,255,217};
     PreviewMeta m;
@@ -21,7 +22,7 @@ int main(int argc, char **argv) {
     --data[8];
     ++data[10];
     assert(!preview_meta(data, sizeof data, &m));
-    if (!core) {
+    if (!core && !square) {
         data[10] = 444 - 256;
         assert(preview_meta(data, sizeof data, &m) && m.width == 444);
         uint16_t x, y;
@@ -46,5 +47,5 @@ int main(int argc, char **argv) {
     const int16_t samples[] = {11, 12, 13, 14, 21, 22, 23, 24};
     assert(board_sample(samples, 0) == (core ? 12 : 11));
     assert(board_sample(samples, 1) == (core ? 22 : 13));
-    printf("PASS %s: %d x %d preview, 32 px PTT and mic slots\n", argv[1], w, h);
+    printf("PASS %s: %d x %d preview, %d px PTT and mic slots\n", argv[1], w, h, PTT_BAR_HEIGHT);
 }

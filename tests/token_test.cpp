@@ -35,7 +35,7 @@ int main(int argc,char **argv) {
     };
     stage("token",secret);
     state.importPair(profile.c_str());
-    assert(!state.coreS3 && state.custom.video.width==480 && state.custom.shareScreen);
+    assert(!state.isCore() && state.custom.video.width==480 && state.custom.shareScreen);
     store.save(state);
     assert(store.load().isAD35());
     auto tooLarge = store.load();
@@ -60,12 +60,41 @@ int main(int argc,char **argv) {
     stage("app_id_only","-");
     auto debug=Pair(profile.c_str());
     assert(!debug.rtcToken());
-    state.coreS3=true;
+    state.device=DeviceSlot::Core;
+    debug.preset="cores3";
     state.corePair=debug;
     store.save(state);
     assert(!store.resolve(store.load()).rtcToken());
     assert(vault.values.size()==1 && store.load().customPair->token==secret);
+    // A third import must preserve both v2 profiles, with isolated Keychain references.
+    auto square = [&](int h) {
+        std::ofstream(profile)<<"agora-pair-v2\nesp-mosaico\ntoken\nscreen\n480 "<<h<<" 3\n"
+                              <<app<<"\nmosaico-test\n99\n101\n007"<<std::string(60,'M')<<"\n";
+        chmod(profile.c_str(),0600);
+    };
+    const auto ad35Ref = state.references[1];
+    square(418);
+    rejects([&]{state.importPair(profile.c_str());});
+    square(416);
+    state.importPair(profile.c_str());
+    assert(state.active().video.height==416 && store.resolve(state).board==99);
+    store.save(state);
+    auto three=store.load();
+    assert(!ad35Ref.empty() && three.references[1] == ad35Ref);
+    assert(three.active().video.height==416 && store.resolve(three).preset=="esp-mosaico");
+    assert(three.customPair->token==secret && three.corePair && !three.corePair->rtcToken());
+    assert(vault.values.size()==2);
+    three.active().video.height=480;
+    rejects([&]{store.save(three);});
+    stage("token",secret);
+    state.importPair(profile.c_str());
+    store.save(state);
+    auto roundTrip=store.load();
+    assert(store.resolve(roundTrip).preset=="ad35-s3" && roundTrip.active().video.height==288);
+    assert(roundTrip.mosaicoPair->board==99 && roundTrip.mosaico.video.height==416);
+    assert(vault.values.size()==2);
     vault.values.clear();
     rejects([&]{store.load();});
+    rejects([&]{store.save(state);});
     std::cout<<"PASS token import, legacy isolation, explicit debug only, missing secrets fail closed\n";
 }

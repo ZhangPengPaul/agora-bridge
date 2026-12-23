@@ -21,6 +21,7 @@
     width.enabled = height.enabled = fps.enabled = reset.enabled = video;
     limits.stringValue = !video ? @"只接收设备语音，不申请录屏权限。" :
         device.indexOfSelectedItem == 0 ? @"等比缩放，最大 320 × 208。建议 3 fps。" :
+        draft.isMosaico() ? @"ESP-Mosaico 最大 480 × 416。建议 3 fps。" :
         draft.isAD35() ? @"AD35-S3 最大 480 × 288。建议 3 fps。" :
         @"等比缩放，最长边 1280，最多 921,600 像素。";
     problem.stringValue = @"";
@@ -32,6 +33,7 @@
 }
 - (void)defaults:(id)sender {
     [self showVideo:device.indexOfSelectedItem == 0 ? VideoConfig{} :
+        draft.isMosaico() ? VideoConfig{480, 416, 3} :
         (draft.isAD35() ? VideoConfig{480, 288, 3} : VideoConfig{640, 360, 5})];
     problem.stringValue = @"";
 }
@@ -41,9 +43,9 @@
         token.enabled ? @"仅填 Mac 的 RTC Token，勿填项目证书。" : @"仅限隔离测试，未启用 Token 鉴权。";
 }
 - (void)deviceChanged:(id)sender {
-    draft.coreS3 = device.indexOfSelectedItem == 0;
-    const auto &p = draft.coreS3 ? draft.corePair : draft.customPair;
-    const BOOL legacy = draft.coreS3 && !p;
+    draft.device = static_cast<DeviceSlot>(device.indexOfSelectedItem);
+    const auto &p = draft.selectedPair();
+    const BOOL legacy = draft.isCore() && !p;
     for (NSTextField *field in @[project, channel, remote, local, token]) {
         field.enabled = !legacy;
         field.stringValue = @"";
@@ -77,20 +79,20 @@
     if ([picker runModal] != NSModalResponseOK || !picker.URL) return;
     try {
         draft.importPair(picker.URL.fileSystemRepresentation);
-        [device selectItemAtIndex:draft.coreS3 ? 0 : 1];
+        [device selectItemAtIndex:static_cast<NSInteger>(draft.device)];
         [self deviceChanged:nil];
     } catch (const std::exception &) {
-        problem.stringValue = @"无法导入：请检查配对文件格式、板型与文件权限（0600）。";
+        problem.stringValue = @"无法导入：请选择本机生成的 .agorapair（0600）。支持 CoreS3、AD35-S3、ESP-Mosaico。";
     }
 }
 - (BOOL)save:(const BridgeStore &)store {
     auto candidate = draft;
-    auto &media = candidate.coreS3 ? candidate.core : candidate.custom;
+    auto &media = candidate.active();
     media.shareScreen = mode.selectedSegment == 1;
     if (auth.enabled) {
         try {
-            auto &slot = candidate.coreS3 ? candidate.corePair : candidate.customPair;
-            const auto preset = candidate.coreS3 ? "cores3" : (candidate.isAD35() ? "ad35-s3" : "custom");
+            auto &slot = candidate.selectedPair();
+            const auto preset = candidate.preset();
             const auto secret = auth.selectedSegment != 1
                 ? Pair::credential("token",token.stringValue.UTF8String) : std::string{};
             slot.emplace(project.stringValue.UTF8String, channel.stringValue.UTF8String,
@@ -141,8 +143,8 @@
     };
     caption(@"配对设备", 2, 429);
     device = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
-    [device addItemsWithTitles:@[@"CoreS3", @"AD35-S3 / 自定义"]];
-    [device selectItemAtIndex:draft.coreS3 ? 0 : 1];
+    [device addItemsWithTitles:@[@"CoreS3", @"AD35-S3 / 自定义", @"ESP-Mosaico"]];
+    [device selectItemAtIndex:static_cast<NSInteger>(draft.device)];
     device.target = self;
     device.action = @selector(deviceChanged:);
     put(device, 88, 429, 194, 28);

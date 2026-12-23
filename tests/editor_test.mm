@@ -42,12 +42,33 @@
     fps.intValue = 9;
     assert([self save:store]);
     auto result = store.load();
-    assert(!result.coreS3 && result.active().shareScreen && result.active().video.fps == 9);
+    assert(!result.isCore() && result.active().shareScreen && result.active().video.fps == 9);
     [device selectItemAtIndex:0];
     [self deviceChanged:nil];
     assert(!width.enabled && width.intValue == 320 && !project.stringValue.length);
-    assert([self save:store] && store.load().coreS3);
+    assert([self save:store] && store.load().isCore());
     assert(store.load().custom.video.width == 800);
+    [device selectItemAtIndex:2];
+    [self deviceChanged:nil];
+    assert(project.enabled && width.intValue==480 && height.intValue==416);
+    project.stringValue = @"0123456789abcdef0123456789abcdef";
+    channel.stringValue = @"mosaico-test";
+    remote.stringValue = @"32";
+    local.stringValue = @"33";
+    auth.selectedSegment = 1;
+    [self authChanged:nil];
+    mode.selectedSegment = 1;
+    [self modeChanged:nil];
+    height.intValue = 480;
+    assert(![self save:store]);
+    [self defaults:nil];
+    assert([self save:store]);
+    auto mosaic = store.load();
+    assert(store.resolve(mosaic).preset == "esp-mosaico" && mosaic.active().video.height==416);
+    assert(mosaic.customPair->board==23 && mosaic.custom.video.width==800);
+    [device selectItemAtIndex:1];
+    [self deviceChanged:nil];
+    assert([remote.stringValue isEqualToString:@"23"] && width.intValue==800);
 }
 @end
 

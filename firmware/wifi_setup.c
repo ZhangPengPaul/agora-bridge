@@ -18,6 +18,10 @@ typedef struct {
 static Setup ui;
 
 // Only a one-shot flag survives the local restart. No credentials in RTC RAM.
+// Keep the form clear of the rounded glass on square Mosaico panels.
+#ifndef BOARD_SETUP_INSET
+#define BOARD_SETUP_INSET 0
+#endif
 #define CHANGE_WIFI_MAGIC 0x42574946u
 static RTC_NOINIT_ATTR volatile uint32_t change_wifi;
 
@@ -93,6 +97,7 @@ static bool begin(void) {
     ui.root = lv_obj_create(lv_screen_active());
     lv_obj_remove_style_all(ui.root);
     lv_obj_set_size(ui.root, BOARD_WIDTH, BOARD_HEIGHT);
+    lv_obj_set_style_pad_all(ui.root, BOARD_SETUP_INSET, 0);
     lv_obj_remove_flag(ui.root, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_color(ui.root, lv_color_hex(0x0d1927), 0);
     lv_obj_set_style_bg_opa(ui.root, LV_OPA_COVER, 0);
@@ -123,7 +128,7 @@ void wifi_save_failed(void) {
 bool wifi_change_requested(void) {
     if (!begin()) return false;
     lv_label_set_text(ui.hint, "Wi-Fi auto-connect in 5 seconds\nLater: hold screen top for 3s");
-    action("Change Wi-Fi", (BOARD_WIDTH - 170) / 2, BOARD_HEIGHT / 2 - 18, 170, change);
+    action("Change Wi-Fi", (BOARD_WIDTH - 170) / 2 - BOARD_SETUP_INSET, BOARD_HEIGHT / 2 - 18 - BOARD_SETUP_INSET, 170, change);
     lvgl_port_unlock();
     bool change_requested = xSemaphoreTake(ui.ready, pdMS_TO_TICKS(5000)) == pdTRUE;
     lvgl_port_lock(0);
@@ -143,7 +148,7 @@ static lv_obj_t *field(const char *placeholder, int y, bool password) {
     lv_textarea_set_password_mode(box, password);
     if (password) lv_textarea_set_password_show_time(box, 0);
     lv_obj_set_pos(box, 8, y);
-    lv_obj_set_size(box, BOARD_WIDTH - 136, 36);
+    lv_obj_set_size(box, BOARD_WIDTH - 2 * BOARD_SETUP_INSET - 136, 36);
     lv_obj_set_style_pad_all(box, 6, 0);
     lv_obj_add_event_cb(box, focus, LV_EVENT_CLICKED, NULL);
     return box;
@@ -175,10 +180,10 @@ esp_err_t wifi_prompt(Profile *out, bool storage, bool retry, bool *remember) {
                      retry ? "Retry / Check 2.4 GHz Wi-Fi" : "Wi-Fi setup  /  2.4 GHz");
     ui.ssid = field("Network (SSID)", 32, false);
     ui.password = field("Wi-Fi password", 72, true);
-    if (storage) action("Save + join", BOARD_WIDTH - 120, 32, 110, save);
-    action("Use once", BOARD_WIDTH - 120, 72, 110, once);
+    if (storage) action("Save + join", BOARD_WIDTH - 2 * BOARD_SETUP_INSET - 120, 32, 110, save);
+    action("Use once", BOARD_WIDTH - 2 * BOARD_SETUP_INSET - 120, 72, 110, once);
     ui.keyboard = lv_keyboard_create(ui.root);
-    lv_obj_set_size(ui.keyboard, BOARD_WIDTH, BOARD_HEIGHT - 112);
+    lv_obj_set_size(ui.keyboard, BOARD_WIDTH - 2 * BOARD_SETUP_INSET, BOARD_HEIGHT - 2 * BOARD_SETUP_INSET - 112);
     lv_obj_set_style_pad_all(ui.keyboard, 2, 0);
     lv_obj_align(ui.keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_keyboard_set_textarea(ui.keyboard, ui.ssid);

@@ -53,7 +53,7 @@ python3 tools/build.py firmware
 
 Follow the [firmware guide](firmware.md) to update the application partition, then reimport the new `mac.agorapair` on the Mac. Replacing only the Mac token does not fix an expired device token.
 
-For two boards, use separate files such as `--config cores3.local.yaml` and `--config ad35.local.yaml`. Pass the matching option to `tools/setup.py --init`, `tools/setup.py --refresh`, and `tools/build.py firmware`. Generating another pairing for the same board type replaces that type's local build inputs. The Mac stores one CoreS3 profile and one AD35-S3/custom profile. Legacy CoreS3 pairings are read-only.
+For multiple boards, use separate files such as `--config cores3.local.yaml`, `--config ad35.local.yaml`, and `--config mosaico.local.yaml`. Pass the matching option to `tools/setup.py --init`, `tools/setup.py --refresh`, and `tools/build.py firmware`. Generating another pairing for the same board type replaces that type's local build inputs. The Mac stores separate CoreS3, AD35-S3/custom, and [ESP-Mosaico](mosaico.md) profiles. Legacy CoreS3 pairings are read-only.
 
 ## Files to keep private
 

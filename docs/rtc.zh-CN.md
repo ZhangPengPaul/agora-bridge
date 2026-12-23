@@ -32,7 +32,7 @@ python3 tools/build.py firmware
 ```
 
 按[固件说明](firmware.zh-CN.md)更新应用分区，在 Mac 重新导入 `mac.agorapair`。只换 Mac Token 不能修复设备 Token 到期。
-两块板可分别使用 `--config cores3.local.yaml` 和 `--config ad35.local.yaml`。在 `--init`、`--refresh`、`tools/build.py firmware` 中使用对应参数。相同板型的最新一次生成会覆盖该板型的本地构建输入。Mac 保存一个 CoreS3 配置和一个 AD35-S3 / 自定义配置，旧版 CoreS3 配对只读兼容。
+多个板型可分别使用 `--config cores3.local.yaml`、`--config ad35.local.yaml` 和 `--config mosaico.local.yaml`。在 `--init`、`--refresh`、`tools/build.py firmware` 中使用对应参数。相同板型的最新一次生成会覆盖该板型的本地构建输入。Mac 分别保存 CoreS3、AD35-S3 / 自定义、[ESP-Mosaico](mosaico.zh-CN.md) 配置，旧版 CoreS3 配对只读兼容。
 
 | 私有文件 | 数据 |
 |---|---|

@@ -2,11 +2,11 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Use an ESP32-S3 board as a push-to-talk microphone for a Mac, even when they're on different networks. Hold the button to talk to a voice app on the Mac. If you enable screen sharing, you can watch the result on the board.
+Use an ESP32-S3 or ESP32-S31 board as a push-to-talk microphone for a Mac, even when they're on different networks. Hold the button to talk to a voice app on the Mac. If you enable screen sharing, you can watch the result on the board.
 
 ```text
-ESP32-S3 mic     → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → Voice app
-ESP32-S3 display ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
+Board microphone → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → Voice app
+Board display    ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
 ```
 
 Agora Bridge routes audio and video. Your voice app handles speech recognition and any desktop actions. You start and authorize that app (for example, Skydive or Freefall) separately. Bridge itself needs neither ConvoAI nor a model API key. It does not send the Mac's speaker audio back to the board.
@@ -17,6 +17,9 @@ Agora Bridge routes audio and video. Your voice app handles speech recognition a
 |---|---|---|---|---|
 | M5Stack CoreS3 | `cores3` | 320 × 240 | 320 × 208 | 32 px |
 | Wireless-Tag AD35-S3 V1.1 | `ad35-s3` | 480 × 320 | 480 × 288 | 32 px |
+| [Espressif ESP-Mosaico](docs/mosaico.md) (experimental) | `esp-mosaico` | 480 × 480 | 480 × 416 | 64 px |
+
+> **ESP-Mosaico:** Use the [S31 setup and partition guide](docs/mosaico.md) instead of the S3 commands below. This target uses ESP-IDF 6.1.x, a separate RISC-V SDK, and an updated Mac app. It is not in v1.3.0.
 
 The [first public release (v1.3.0)](CHANGELOG.md) is for developers building from source. It includes the Mac app and firmware sources, pairing tools, and the RTSA headers and prebuilt library for ESP32-S3. There is no Mac installer or pre-paired firmware.
 

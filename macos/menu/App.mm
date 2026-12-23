@@ -236,7 +236,7 @@ static ReaderLabel readerLabel(ReaderState readers) {
     const BOOL sharing = r.phase() == MenuPhase::sharing;
     const BOOL pending = r.restoration != RouteResult::ok;
     const auto &profile = config.active();
-    NSString *device = config.coreS3 ? @"CoreS3" : (config.isAD35() ? @"AD35-S3" : @"自定义设备");
+    NSString *device = config.isCore() ? @"CoreS3" : config.isMosaico() ? @"ESP-Mosaico" : (config.isAD35() ? @"AD35-S3" : @"自定义设备");
     NSString *title = @"Agora Bridge", *sub = issueText(r.issue), *icon = @"pause.circle";
     NSColor *color = NSColor.secondaryLabelColor;
     if (pending) {
@@ -268,7 +268,7 @@ static ReaderLabel readerLabel(ReaderState readers) {
             case MenuPhase::sharing:
                 title = [device stringByAppendingString:@" · 在线"];
                 sub = r.receivingVoice() ? @"正在接收语音 · 屏幕共享中" :
-                    readers == ReaderState::active && config.coreS3 ? @"屏幕共享中 · 按住设备说话" : @"屏幕共享中";
+                    readers == ReaderState::active && config.isCore() ? @"屏幕共享中 · 按住设备说话" : @"屏幕共享中";
                 icon = r.receivingVoice() ? @"waveform" : @"rectangle.inset.filled.and.person.filled";
                 color = NSColor.systemGreenColor;
                 break;
@@ -301,7 +301,7 @@ static ReaderLabel readerLabel(ReaderState readers) {
     deviceItem.title = configured ? [NSString stringWithFormat:@"设备    %@ · %@", device,
         profile.shareScreen ? @"语音 + 屏幕回传" : @"纯语音"] : @"设备    尚未配对";
     rtcItem.title = r.joined() ? @"声网 RTC    已连接" : (active ? @"声网 RTC    连接中" : @"声网 RTC    已断开");
-    const auto &selectedPair = config.coreS3 ? config.corePair : config.customPair;
+    const auto &selectedPair = config.selectedPair();
     if (configured) {
         NSString *auth = r.expiring() ? @"Token 即将过期" :
             (selectedPair && selectedPair->rtcToken() ? @"Token" : @"仅 App ID · 调试");
@@ -423,7 +423,7 @@ static ReaderLabel readerLabel(ReaderState readers) {
         (void)store.resolve(config);
         configured = YES;
     } catch (const std::exception &) {
-        config.coreS3 = false;
+        config.device = DeviceSlot::Custom;
         runtime->issue = Issue::pair;
     }
     // LSUIElement apps do not get a standard Edit menu for text fields.
@@ -499,7 +499,7 @@ int main(int argc, char **argv) {
                 const auto &profile = settings.active();
                 if (std::string_view(argv[1]) == "--check-config") {
                     printf("pair=valid device=%s mode=%s box=%dx%d fps=%d auth=%s\n",
-                           settings.coreS3 ? "CoreS3" : "custom", profile.shareScreen ? "screen" : "voice",
+                           settings.isCore() ? "CoreS3" : settings.isMosaico() ? "esp-mosaico" : "custom", profile.shareScreen ? "screen" : "voice",
                            profile.video.width, profile.video.height, profile.video.fps,
                            pair.rtcToken() ? "token" : "app_id_only");
                     return 0;

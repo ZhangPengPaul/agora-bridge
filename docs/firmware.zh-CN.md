@@ -2,6 +2,8 @@
 
 [Agora Bridge](../README.zh-CN.md) · [English](firmware.md) · **简体中文**
 
+> ESP32-S31 请改用 [ESP-Mosaico 指南](mosaico.zh-CN.md)。以下步骤只适用于 ESP32-S3。
+
 ## 1. 准备依赖
 
 使用 [ESP-IDF 5.4.1](https://docs.espressif.com/projects/esp-idf/zh_CN/v5.4.1/esp32s3/get-started/index.html)，目标为 esp32s3，安装 Git 和 Python 3.9+。从根目录执行：

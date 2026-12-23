@@ -1,4 +1,4 @@
-# ESP32-S3 firmware internals
+# ESP32-S3 and ESP32-S31 firmware internals
 
 [Agora Bridge](../README.md) · **English** · [简体中文](README.zh-CN.md)
 
@@ -12,6 +12,9 @@
 |---|---|---|---|
 | `cores3` | 320 × 240, preview 320 × 208 | CoreS3 BSP, slot 1 of four channels | Quad |
 | `ad35-s3` | 480 × 320, preview 480 × 288 | ES7210, slot 0 of two channels | Octal |
+| [`esp-mosaico`](../docs/mosaico.md) | 480 × 480, preview 480 × 416 | ES8311, slot 0 of two channels | Octal |
+
+The S31 target has an [isolated IDF 6.1 project](boards/esp-mosaico/CMakeLists.txt) and dependency lock. Its drivers use the same microphone, pairing, Wi-Fi, push-to-talk, and JPEG interfaces. The S3 project does not load S31 components.
 
 The Wireless-Tag ESP32 Agent Dev Kit target is **AD35-S3 V1.1**. Its pin map follows the [manufacturer's motherboard schematic](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf) and [board example](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832).
 

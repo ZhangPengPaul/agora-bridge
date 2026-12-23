@@ -15,7 +15,7 @@ int main(int argc, char **argv) {
     const std::string id(32, 'a');
     BridgeStore store(root);
     auto fresh = store.load();
-    assert(!fresh.coreS3 && !fresh.active().shareScreen);
+    assert(!fresh.isCore() && !fresh.active().shareScreen);
     rejects([&] { store.resolve(fresh); });
     rejects([&] { store.save(fresh); });
     auto original = root / "CoreS3 Bridge" / "room";
@@ -25,19 +25,19 @@ int main(int argc, char **argv) {
     chmod(original.c_str(), 0600);
     auto saved = store.load();
     auto defaults = saved.active().video;
-    assert(saved.coreS3 && saved.active().shareScreen && defaults.width == 320 &&
+    assert(saved.isCore() && saved.active().shareScreen && defaults.width == 320 &&
            defaults.height == 208 && defaults.fps == 3);
     assert(store.resolve(saved).board == 100000);
     saved.core = {false, {256, 160, 2}};
-    saved.coreS3 = false;
+    saved.device = DeviceSlot::Custom;
     saved.customPair = Pair(id, "desk-2_abc", 19, 27);
     saved.custom = {true, {640, 480, 6}};
     store.save(saved);
     auto restored = store.load();
-    assert(!restored.coreS3 && restored.active().shareScreen && restored.active().video.fps == 6);
+    assert(!restored.isCore() && restored.active().shareScreen && restored.active().video.fps == 6);
     auto other = store.resolve(restored);
     assert(other.room == "desk-2_abc" && other.mac == 27 && other.board == 19);
-    restored.coreS3 = true;
+    restored.device = DeviceSlot::Core;
     store.save(restored);
     restored = store.load();
     assert(!restored.active().shareScreen && restored.active().video.width == 256);

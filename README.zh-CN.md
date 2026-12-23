@@ -2,11 +2,11 @@
 
 [English](README.md) · **简体中文**
 
-用带麦克风和屏幕的 ESP32-S3 远程操作 Mac 上的语音应用。按住设备底部说话，松开停发。可选把 Mac 正在操作的屏幕通过同一 RTC 频道回传。两端只需能上网，不必在同一个局域网。
+用带麦克风和屏幕的 ESP32-S3 或 ESP32-S31 远程操作 Mac 上的语音应用。按住设备底部说话，松开停发。可选把 Mac 正在操作的屏幕通过同一 RTC 频道回传。两端只需能上网，不必在同一个局域网。
 
 ```text
-ESP32-S3 麦克风 → 声网 RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → 语音应用
-ESP32-S3 显示屏 ← 声网 RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
+设备麦克风 → 声网 RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → 语音应用
+设备显示屏 ← 声网 RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
 ```
 
 Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**松开按键不代表停止共享屏幕。**
@@ -15,6 +15,9 @@ Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥�
 |---|---|---|---|---|
 | M5Stack CoreS3 | `cores3` | 320 × 240 | 320 × 208 | 32 px |
 | Wireless-Tag AD35-S3 V1.1 | `ad35-s3` | 480 × 320 | 480 × 288 | 32 px |
+| [乐鑫 ESP-Mosaico](docs/mosaico.zh-CN.md)（实验性） | `esp-mosaico` | 480 × 480 | 480 × 416 | 64 px |
+
+> **ESP-Mosaico** 请使用 [S31 专用构建与分区指南](docs/mosaico.zh-CN.md)，不要套用下文 S3 命令。此板需要 ESP-IDF 6.1.x、单独的 RISC-V SDK 和新版 Mac 应用，不在 v1.3.0 中。
 
 **[v1.3.0 首个公开版本](CHANGELOG.zh-CN.md)** 面向自行构建的开发者。仓库提供 Mac 和设备端源码、配对工具，以及 ESP32-S3 的 RTSA 头文件和预编译库，不提供已配对固件或 Mac 安装包。
 
@@ -82,7 +85,7 @@ open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 
 ## 开发与验证
 
-- [项目布局、两块板的驱动及新增板型](firmware/README.zh-CN.md)
+- [项目布局、各板型驱动及新增板型](firmware/README.zh-CN.md)
 - [离线测试与真机验收](docs/testing.zh-CN.md)
 - [RTC 鉴权和本地文件边界](docs/rtc.zh-CN.md)
 - [第三方组件及许可](THIRD_PARTY_NOTICES.zh-CN.md)
