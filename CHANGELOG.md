@@ -2,6 +2,24 @@
 
 [Agora Bridge](README.md) · **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## v1.4.0 — ESP-Mosaico support
+
+ESP-Mosaico joins CoreS3 and AD35-S3 as the third board supported by Agora Bridge. Switch between their saved profiles on the Mac without re-entering credentials.
+
+### What's new
+
+- **ESP32-S31 firmware:** The 480 × 480 touchscreen reserves 64 pixels for push-to-talk and fits the desktop preview in the remaining 480 × 416 at a default 3 fps. Audio comes from the ES8311 microphone. Wi-Fi setup supports saved and one-time connections.
+- **Offline hardware test:** `python3 tools/build.py mosaico-self-test` builds a color, touch, and microphone-level test. No RTC account, pairing, or network connection is needed to run it.
+- **Mac 1.4.0 (build 7):** A dedicated ESP-Mosaico profile preserves the CoreS3 and AD35-S3/custom profiles and their existing Keychain references. Only one device profile is active at a time.
+
+### Upgrade and verification
+
+- Back up settings before saving a Mosaico profile. That first save upgrades settings to **v3**, which v1.3.0 cannot open. Use Mac 1.4.0 to import `build/private/esp-mosaico/mac.agorapair`.
+- ESP-Mosaico uses ESP-IDF 6.1.1 and separately downloaded RISC-V RTSA/AOSL components. The two ESP32-S3 targets stay on ESP-IDF 5.4.1. **Do not reuse S3 flash commands** on a dual-OTA Mosaico.
+- Hardware integration was confirmed on CoreBoard V1.2 in an isolated App ID-only project. V1.0 and V1.1 pin selection was tested in software only. All three RTC firmware targets, the offline test, and the Mac app were built from source. Token renewal remains manual.
+
+[Quick start](README.md) · [ESP-Mosaico guide](docs/mosaico.md) · [RTC pairing](docs/rtc.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
 ## v1.3.0 — First public release
 
 Use an ESP32-S3 as a remote microphone for an existing Mac voice app and see the result on the board. You do not need to host your own speech recognition or desktop control service.

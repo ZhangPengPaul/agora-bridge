@@ -11,24 +11,24 @@
 
 Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**松开按键不代表停止共享屏幕。**
 
-| 板型 | 配置值 | 屏幕 | 回传上限 | 底部按键 |
-|---|---|---|---|---|
-| M5Stack CoreS3 | `cores3` | 320 × 240 | 320 × 208 | 32 px |
-| Wireless-Tag AD35-S3 V1.1 | `ad35-s3` | 480 × 320 | 480 × 288 | 32 px |
-| [乐鑫 ESP-Mosaico](docs/mosaico.zh-CN.md)（实验性） | `esp-mosaico` | 480 × 480 | 480 × 416 | 64 px |
+**[v1.4.0 新增 ESP-Mosaico 支持](CHANGELOG.zh-CN.md)**。Mac 端为它增加了独立配对项，保留 CoreS3 和 AD35-S3 / 自定义配置。已在 CoreBoard V1.2 上完成真机联调。[查看 ESP-Mosaico 上手和升级指南 →](docs/mosaico.zh-CN.md)
 
-> **ESP-Mosaico** 请使用 [S31 专用构建与分区指南](docs/mosaico.zh-CN.md)，不要套用下文 S3 命令。此板需要 ESP-IDF 6.1.x、单独的 RISC-V SDK 和新版 Mac 应用，不在 v1.3.0 中。
+| 板型 | 配置值 | 芯片 / 已验证的 ESP-IDF | 屏幕 | 回传上限 | 底部按键 |
+|---|---|---|---|---|---|
+| [乐鑫 ESP-Mosaico](docs/mosaico.zh-CN.md) | `esp-mosaico` | ESP32-S31 / 6.1.1 | 480 × 480 | 480 × 416 | 64 px |
+| [M5Stack CoreS3](docs/firmware.zh-CN.md) | `cores3` | ESP32-S3 / 5.4.1 | 320 × 240 | 320 × 208 | 32 px |
+| [Wireless-Tag AD35-S3 V1.1](docs/firmware.zh-CN.md) | `ad35-s3` | ESP32-S3 / 5.4.1 | 480 × 320 | 480 × 288 | 32 px |
 
-**[v1.3.0 首个公开版本](CHANGELOG.zh-CN.md)** 面向自行构建的开发者。仓库提供 Mac 和设备端源码、配对工具，以及 ESP32-S3 的 RTSA 头文件和预编译库，不提供已配对固件或 Mac 安装包。
+Mac 应用和固件均需自行构建，不提供 Mac 安装包或已配对固件。仓库内附 ESP32-S3 的 RTSA 头文件和预编译库；ESP32-S31 单独下载对应的 RISC-V SDK。
 
 部署前请先看[第三方说明](THIRD_PARTY_NOTICES.zh-CN.md)。特别是固件构建所需的 AOSL 有额外的终端设备使用限制；请确认你的使用和分发场景获得相应授权。
 
 ## 快速开始
 
-使用 macOS 14.2+、Xcode 命令行工具、Git、Python 3.9+ 和 [ESP-IDF 5.4.1（ESP32-S3）](https://docs.espressif.com/projects/esp-idf/zh_CN/v5.4.1/esp32s3/get-started/index.html)。激活 IDF 的 Python 环境后需要能 `import yaml`（PyYAML）。克隆仓库后，在仓库根目录执行后续命令。
+使用 macOS 14.2+、Xcode 命令行工具、Git，并在对应 ESP-IDF 的 Python 环境中安装 PyYAML。两端均需联网。克隆仓库后在仓库根目录执行命令，按板型**二选一**，不要混用 S3 和 S31 工具链。
 
 ```sh
-git clone https://github.com/ZhangPengPaul/agora-bridge.git
+git clone --branch v1.4.0 https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
@@ -42,31 +42,53 @@ brew install blackhole-2ch
 
 按安装提示重启，在「音频 MIDI 设置」确认 BlackHole **2ch / 48,000 Hz**。不要将系统扬声器或提示音输出设为 BlackHole。Bridge 不附带或安装驱动。
 
-### 2. 一份配置产生两端配对
+### 2. 选择板型并生成配对
+
+准备好声网 App ID，**先确定频道，再生成 Token**。已有 Token 时，频道和 UID 必须与签发时一致。请把 ESP-IDF 路径换成本机安装路径。
+
+**ESP-Mosaico（ESP32-S31）**：[ESP-IDF 6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1)，向导中选择 `esp-mosaico`。
 
 ```sh
-# 将路径换成自己安装的 ESP-IDF
+. "$HOME/esp/esp-idf-v6.1.1/export.sh"
+python3 tools/mosaico_sdk.py
+python3 tools/setup.py --init --config mosaico.local.yaml
+```
+
+**CoreS3 或 AD35-S3（ESP32-S3）**：[ESP-IDF 5.4.1](https://docs.espressif.com/projects/esp-idf/zh_CN/v5.4.1/esp32s3/get-started/index.html)，向导中选择 `cores3` 或 `ad35-s3`。
+
+```sh
 . "$HOME/esp/esp-idf-v5.4.1/export.sh"
 python3 tools/setup_sdk.py
 python3 tools/setup.py --init
 ```
 
-向导创建私有 `config.local.yaml`，默认推荐 **Token**。先选板型和频道；留空生成随机频道。向导显示两端 UID 后再生成匹配的 RTC Token。Mac 和设备分别粘贴自己的 Token。**永远不要把 App Certificate、REST 凭据或 Wi-Fi 密码填入项目配置。**
+向导创建私有 YAML 文件，已有配置就跳过 `--init`。选好板型、输入 App ID，保留推荐的 `token` 模式。输入频道或留空生成随机频道，向导显示频道和两端 UID 后再生成匹配的 RTC Token。Mac 和设备分别粘贴各自的 Token。**永远不要把 App Certificate、REST 凭据或 Wi-Fi 密码填入项目配置。**
 
 - [如何从控制台取临时 Token、部署 Token Server、更新配对](docs/rtc.zh-CN.md)
 - 若测试项目明确允许免 Token 入会，手动选 `app_id_only`。不得用于真实敏感屏幕、语音或无人值守环境。
-- 喜欢手工配置？复制 [config.example.yaml](config.example.yaml) 为 `config.local.yaml`，先 `chmod 600 config.local.yaml` 再编辑，执行 `python3 tools/setup.py`。Token 模式必须把 `channel: auto` 改为签发时的频道。不要直接修改示例。配置、输出文件和编译产物都不可公开。
+- 手工配置：复制 [config.example.yaml](config.example.yaml) 为 `mosaico.local.yaml` 或 `config.local.yaml`，先将副本权限设为 `0600`，再编辑 `device.board` 等字段。Token 模式必须把 `channel: auto` 改为签发时的频道。构建固件时会自动生成配对文件。不要直接修改示例，私有配置和构建产物都不可公开。
 
-### 3. 构建和上电
+### 3. 构建 Mac 应用及对应板型的固件
 
 ```sh
 python3 tools/build.py macos
+```
+
+**ESP-Mosaico：**
+
+```sh
+python3 tools/build.py firmware --board esp-mosaico --config mosaico.local.yaml
+```
+
+**CoreS3 或 AD35-S3：**
+
+```sh
 python3 tools/build.py firmware
 ```
 
-- 应用：`build/Agora Bridge.app`。将它复制到 `~/Applications`，不覆盖正在使用的旧版。应用本体不包含你的配对。
+- 应用：先退出旧版，再将 `build/Agora Bridge.app` 移到 `~/Applications`，避免留下多个可启动副本。应用本体不含配对凭据。**从 v1.3.0 升级时**，请在首次保存 Mosaico 配对前备份设置，详见 [Mac 升级说明](docs/mosaico.zh-CN.md#升级-mac-应用)。
 - 固件：`build/fw-<板型>/agora_bridge_<板型>.bin`（文件名中的短横线变下划线）。**里面有真实配对和设备 Token**，只供你自己的设备使用。
-- 烧录前先读 [板型、分区核对、备份和烧录指南](docs/firmware.zh-CN.md)。不要套用其他板子的分区，不要直接擦除已有设备。
+- 构建不自动刷机。先核对硬件并备份，再按板型阅读 [ESP-Mosaico 双 OTA 指南](docs/mosaico.zh-CN.md#写入前检查)或 [CoreS3 / AD35-S3 刷机指南](docs/firmware.zh-CN.md)。不要套用其他板子的分区，不要直接擦除已有设备。
 - 初次上电选择 2.4 GHz 网络，输入密码，点 **Save + join**。取得 IP 后保存，下次上电自动连接。点 **Use once** 不覆盖原网络。需要换网？启动时点 **Change Wi-Fi**，或者运行中按住屏幕顶部 3 秒重启进入配网。
 
 ### 4. 导入并连接
@@ -85,6 +107,8 @@ open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 
 ## 开发与验证
 
+- [ESP-Mosaico：自检、RTC 构建、分区核对与 Mac 升级](docs/mosaico.zh-CN.md)
+- [CoreS3 和 AD35-S3：构建、备份、烧录与重新配网](docs/firmware.zh-CN.md)
 - [项目布局、各板型驱动及新增板型](firmware/README.zh-CN.md)
 - [离线测试与真机验收](docs/testing.zh-CN.md)
 - [RTC 鉴权和本地文件边界](docs/rtc.zh-CN.md)

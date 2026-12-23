@@ -28,9 +28,9 @@ python3 -B tests/firmware_images.py
 
 ## Hardware acceptance checklist
 
-Use a test project and follow the [pre-flash checks](firmware.md) first. These steps describe what to verify, not a claim that every case has passed on every board.
+Use a test project and follow the pre-flash checks for [ESP-Mosaico](mosaico.md#before-any-write) or [CoreS3 and AD35-S3](firmware.md). The following steps are a checklist, not a claim that every case has passed on every board.
 
-For [ESP-Mosaico](mosaico.md), verify the offline mic test, touch orientation and both OTA slots independently. Do not use S3 flashing instructions. With the new Mac app, import all three profiles and verify that changing one profile preserves the other two.
+For **v1.4.0**, the physical Mosaico test covered CoreBoard V1.2 with App ID-only authentication. The V1.0/V1.1 checks cover pin selection in software. To reproduce the hardware checks, verify the active OTA slot without modifying the other slot, then check the touch orientation and mic level. A release must mute the mic even while the preview is updating. On the Mac, switch among all three saved profiles and verify that changing one preserves the other two.
 
 1. **First boot:** Test a clean CoreS3 and AD35-S3 separately. Record where you backed up the original firmware and partition table. The Wi-Fi form should fit each screen. Passwords should be masked and absent from serial output.
 2. **Saved Wi-Fi:** Use **Save + join** on network A. Power-cycle the board and check that it reconnects after the five-second startup window. At the next boot, tap **Change Wi-Fi** and enter an incorrect password. The form should return after about 20 seconds. Restart and verify that A still works.

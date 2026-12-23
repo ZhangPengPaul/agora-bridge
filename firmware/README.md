@@ -2,9 +2,9 @@
 
 [Agora Bridge](../README.md) · **English** · [简体中文](README.zh-CN.md)
 
-[Build, check partitions, flash, and set up Wi-Fi](../docs/firmware.md) · [RTC pairing and authentication](../docs/rtc.md)
+[CoreS3 / AD35-S3 guide](../docs/firmware.md) · [ESP-Mosaico guide](../docs/mosaico.md) · [RTC pairing and authentication](../docs/rtc.md)
 
-`firmware/` is a standalone ESP-IDF project. [main/CMakeLists.txt](main/CMakeLists.txt) links only the selected board. Run `python3 tools/build.py firmware` from the **repository root** after setup. No separate robot or desktop agent project is required.
+The build tool reads `device.board` from your pairing configuration and selects one of two ESP-IDF projects. The [S3 project](CMakeLists.txt) uses IDF 5.4.1. The [S31 project](boards/esp-mosaico/CMakeLists.txt) uses IDF 6.1.1 and its own dependency lock. They share the Wi-Fi, push-to-talk, audio, and JPEG code, but never link each other's RTC libraries.
 
 ## Board support
 
@@ -14,7 +14,7 @@
 | `ad35-s3` | 480 × 320, preview 480 × 288 | ES7210, slot 0 of two channels | Octal |
 | [`esp-mosaico`](../docs/mosaico.md) | 480 × 480, preview 480 × 416 | ES8311, slot 0 of two channels | Octal |
 
-The S31 target has an [isolated IDF 6.1 project](boards/esp-mosaico/CMakeLists.txt) and dependency lock. Its drivers use the same microphone, pairing, Wi-Fi, push-to-talk, and JPEG interfaces. The S3 project does not load S31 components.
+On ESP-Mosaico, [revision.h](boards/esp-mosaico/revision.h) selects pins before the display and microphone start. [touch.h](boards/esp-mosaico/touch.h) maps the CST9220 reports to screen coordinates and cancels the current press on invalid or multiple touches. The [offline test](boards/esp-mosaico/self_test.c) exercises the same board drivers without linking RTSA.
 
 The Wireless-Tag ESP32 Agent Dev Kit target is **AD35-S3 V1.1**. Its pin map follows the [manufacturer's motherboard schematic](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf) and [board example](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832).
 

@@ -7,7 +7,7 @@
 
 ## 如何生成 Token
 
-在仓库根目录打开交互式终端，运行：
+在仓库根目录打开交互式终端。下例默认使用 `config.local.yaml`。按 [Mosaico 指南](mosaico.zh-CN.md)操作时改用 `python3 tools/setup.py --init --config mosaico.local.yaml`。已有配置不要重复运行 `--init`。
 
 ```sh
 python3 tools/setup.py --init
@@ -31,7 +31,15 @@ python3 tools/setup.py --refresh
 python3 tools/build.py firmware
 ```
 
-按[固件说明](firmware.zh-CN.md)更新应用分区，在 Mac 重新导入 `mac.agorapair`。只换 Mac Token 不能修复设备 Token 到期。
+如果使用的是 `mosaico.local.yaml`，请在 ESP-IDF 6.1.1 环境中**改用**以下命令：
+
+```sh
+python3 tools/setup.py --refresh --config mosaico.local.yaml
+python3 tools/build.py firmware --board esp-mosaico --config mosaico.local.yaml
+```
+
+按 [ESP-Mosaico 双 OTA 指南](mosaico.zh-CN.md#写入前检查)或 [CoreS3 / AD35-S3 指南](firmware.zh-CN.md)更新应用分区，在 Mac 重新导入新的 `mac.agorapair`。只换 Mac Token 不能修复设备 Token 到期。
+
 多个板型可分别使用 `--config cores3.local.yaml`、`--config ad35.local.yaml` 和 `--config mosaico.local.yaml`。在 `--init`、`--refresh`、`tools/build.py firmware` 中使用对应参数。相同板型的最新一次生成会覆盖该板型的本地构建输入。Mac 分别保存 CoreS3、AD35-S3 / 自定义、[ESP-Mosaico](mosaico.zh-CN.md) 配置，旧版 CoreS3 配对只读兼容。
 
 | 私有文件 | 数据 |

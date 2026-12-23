@@ -2,7 +2,15 @@
 
 [Agora Bridge](../README.zh-CN.md) · [English](mosaico.md) · **简体中文**
 
-这是实验性适配，不在 v1.3.0 的源码包中。请使用同一份源码编译 Mac 应用，以便识别新板配对。**不要套用 ESP32-S3 的刷机命令。**
+**Agora Bridge v1.4.0 新增支持。** 用 ESP-Mosaico 触屏按住说话，在设备上查看 Mac 当前操作的屏幕。请使用同一版本的源码构建两端，v1.3.0 的 Mac 应用无法识别 `esp-mosaico` 配对。
+
+| 验证范围 | 结果 |
+|---|---|
+| CoreBoard V1.2 与 Mac Bridge 1.4.0 | 在隔离测试项目中以仅 App ID 模式完成真机联调。常规使用建议启用 Token 鉴权。 |
+| CoreBoard V1.0 和 V1.1 | 已通过引脚选择逻辑的主机测试，本版未在这两个版本的实板上验证。 |
+| 固件 | 已用 ESP-IDF 6.1.1 构建 RTC 版和离线自检版。Token 模式编译通过不等于完成 Token 真机鉴权。 |
+
+> **不要套用 ESP32-S3 的烧录命令。** 本工程面向 ESP32-S31 和特定的双 OTA 布局。[写入前请核对实板](#写入前检查)。
 
 ## 硬件
 
@@ -12,17 +20,25 @@
 
 ## 构建
 
-为 `esp32s31` 单独准备 [ESP-IDF v6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1)，两块 Xtensa 板继续使用 5.4.1。以下命令均在仓库根目录运行，**不自动刷机**。
+为 `esp32s31` 单独准备 [ESP-IDF v6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1)，两块 Xtensa 板继续使用 5.4.1。新开终端，在仓库根目录运行以下命令，路径按本机安装位置调整。构建命令**不自动刷机**。
 
 ```sh
 . "$HOME/esp/esp-idf-v6.1.1/export.sh"
 idf.py --version
+python3 -c 'import yaml'
+```
+
+### 可选的离线自检
+
+```sh
 python3 tools/build.py mosaico-self-test
 ```
 
 可选自检版无需账号或配对，路径为 `build/fw-esp-mosaico-self-test/agora_bridge_mosaico_self_test.bin`。观察红绿蓝色块，按住 **HOLD TO TEST MIC** 说话，按钮应变红，音量条应变化。松开停止，不发送、不保存语音。自检不验证 Wi-Fi 或 RTC。
 
-正式桥接版请先阅读[第三方说明](../THIRD_PARTY_NOTICES.zh-CN.md)和[配对指南](rtc.zh-CN.md)。脚本只下载固定版本的 [S31 RTSA 与 AOSL](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack)，存入 `build/mosaico-sdk`，校验合并的 SHA-256 摘要，不使用 S3 库或 MyBot 应用。已有对应仓库时，下面第一条可改用 `python3 tools/mosaico_sdk.py --local /path/to/mybot-esp32s31/components/mybot_stack`。
+### RTC 固件与 Mac 应用
+
+先阅读[第三方说明](../THIRD_PARTY_NOTICES.zh-CN.md)和[配对指南](rtc.zh-CN.md)。脚本下载固定版本的 [S31 RTSA Lite 1.10.1（build 1366494）与配套 AOSL](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack)，存入 `build/mosaico-sdk`，校验合并的 SHA-256 摘要，不使用 S3 库或 MyBot 应用。已有该版本的本地副本时，下面第一条可改用 `python3 tools/mosaico_sdk.py --local /path/to/mybot-esp32s31/components/mybot_stack`。
 
 ```sh
 python3 tools/mosaico_sdk.py
@@ -32,7 +48,19 @@ python3 tools/build.py firmware --board esp-mosaico --config mosaico.local.yaml
 python3 tools/build.py macos
 ```
 
-请勿公开 `build/fw-esp-mosaico/agora_bridge_esp_mosaico.bin`。在新版 Mac 应用导入 `build/private/esp-mosaico/mac.agorapair`，不要用 v1.3.0。首次保存 Mosaico 配对时，设置文件会升级到 v3 并增加独立的第三个槽位，保留 CoreS3 和 AD35-S3 / 自定义配置。旧版不能读取 v3，请先备份 Mac 设置。建议各板使用独立频道。续期用 `--refresh --config mosaico.local.yaml`，再编译设备固件并重新导入配对。
+向导会在要求输入 Token 前显示频道和两端 UID。建议各板使用独立频道。请勿公开 `mosaico.local.yaml`、`build/fw-esp-mosaico/agora_bridge_esp_mosaico.bin` 和 `build/private/esp-mosaico/mac.agorapair`。[Token 续期](rtc.zh-CN.md#更新与切换)时须重新构建并更新设备固件，再导入新的 Mac 配对文件。
+
+## 升级 Mac 应用
+
+1. 退出旧版。如果存在 `~/Library/Application Support/Agora Bridge/settings.conf`，请先备份，同时保留原有的私有配对文件。设置文件只保存钥匙串引用，不是 Token 本身的备份。
+2. 将 `build/Agora Bridge.app` 移到 `~/Applications`。需要回滚时可将旧应用压缩为 ZIP 保留，避免误开旧版。以暂停模式启动：
+
+```sh
+open -a "$HOME/Applications/Agora Bridge.app" --args --paused
+```
+
+3. 打开「设备与桥接设置…」→「导入配对文件…」，选择 `build/private/esp-mosaico/mac.agorapair`，确认已选 **ESP-Mosaico** 再保存。若设备菜单里没有此项，先确认打开的是 **1.4.0（build 7）**，不必先改凭据或文件权限。
+4. 首次保存 Mosaico 配对时，设置文件会升级到 **v3**，保留 CoreS3、AD35-S3 / 自定义配对和未变更的钥匙串引用。**v1.3.0 不支持 v3**。降级时请先退出 Bridge，再同时恢复旧版应用和旧设置。只保存 S3 配对时仍使用 v2 格式。
 
 ## 写入前检查
 
@@ -46,4 +74,7 @@ python3 tools/check_layout.py esp-mosaico build/live-table.bin --self-test
 ```
 
 3. 离线检查不判断当前活动槽。必须独立核实启动选择与应用镜像。槽位不明、布局不符、启用安全启动或 Flash 加密时停止。不要使用 S3 的 factory 地址、通用 `app-flash`、全量烧录或擦除命令。保留引导、分区表、OTA 选择数据、另一应用、资源、NVS 和 eFuse。写后先读回核验再启动。
-4. RTC 版使用[触屏配网](firmware.zh-CN.md#4-wi-fi-和更换网络)，不导入 MyBot 的网络凭据。检查 `WAIT MAC` → `HOLD TO TALK`、测试图显示与更新、松开停发，详见[验收清单](testing.zh-CN.md)。
+
+## 首次连接
+
+RTC 版使用[触屏配网](firmware.zh-CN.md#4-wi-fi-和更换网络)，不导入 MyBot 的网络凭据。看到 `WAIT MAC` 后，收起敏感内容并启动桥接。设备显示 `HOLD TO TALK` 时，在语音应用中开启监听，按住底部直到显示 `ON AIR` 再说话。松开后麦克风静音，**画面会继续回传，直到暂停或退出 Bridge**。详见[验收清单](testing.zh-CN.md)。

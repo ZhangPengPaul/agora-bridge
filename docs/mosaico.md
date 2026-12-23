@@ -2,7 +2,15 @@
 
 [Agora Bridge](../README.md) · **English** · [简体中文](mosaico.zh-CN.md)
 
-This is an experimental target, not part of the v1.3.0 source archive. Use the Mac app from the same checkout for the new pairing format. Do **not** follow the ESP32-S3 flash commands for this board.
+**New in Agora Bridge v1.4.0.** Use the ESP-Mosaico touchscreen to talk to a Mac voice app and view the active display. Build both endpoints from the same checkout. The Mac app in v1.3.0 does not recognize the `esp-mosaico` pairing.
+
+| What was tested | Result |
+|---|---|
+| CoreBoard V1.2 with Mac Bridge 1.4.0 | Hardware integration confirmed using an isolated App ID-only test project. Use token authentication for regular use. |
+| CoreBoard V1.0 and V1.1 | Pin selection covered by host tests only. Not verified on physical boards for this release. |
+| Firmware | RTC and offline self-test images built with ESP-IDF 6.1.1. A token-mode build is not a live token-authentication test. |
+
+> **Do not use ESP32-S3 flash commands.** This project targets the ESP32-S31 and a specific dual-OTA layout. [Check the device before writing.](#before-any-write)
 
 ## Hardware
 
@@ -12,17 +20,25 @@ This is an experimental target, not part of the v1.3.0 source archive. Use the M
 
 ## Build
 
-Use a separate [ESP-IDF v6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1) installation for target `esp32s31`. Keep 5.4.1 for the two Xtensa boards. Run these commands at the repository root. They **do not flash** a board.
+Use a separate [ESP-IDF v6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1) installation for target `esp32s31`. Keep 5.4.1 for the two Xtensa boards. Start in a fresh terminal at the repository root. Adjust the path below. The build commands **do not flash** a board.
 
 ```sh
 . "$HOME/esp/esp-idf-v6.1.1/export.sh"
 idf.py --version
+python3 -c 'import yaml'
+```
+
+### Optional offline test
+
+```sh
 python3 tools/build.py mosaico-self-test
 ```
 
 This optional offline test needs no account or pairing. Its image is `build/fw-esp-mosaico-self-test/agora_bridge_mosaico_self_test.bin`. Expect red, green, and blue blocks. Hold **HOLD TO TEST MIC** and speak: the button should turn red and the level bar should move. Release to stop. No audio is transmitted or saved. This image does not test RTC or Wi-Fi.
 
-For the actual bridge, first review [third-party terms](../THIRD_PARTY_NOTICES.md) and [token setup](rtc.md). The tool fetches only the pinned [S31 RTSA and AOSL components](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack) into `build/mosaico-sdk` and verifies their combined SHA-256 digest. It does not use the S3 library or the MyBot app. For a local checkout, use `python3 tools/mosaico_sdk.py --local /path/to/mybot-esp32s31/components/mybot_stack` instead of the first command below.
+### RTC firmware and Mac app
+
+Review the [third-party terms](../THIRD_PARTY_NOTICES.md) and [token setup](rtc.md). The tool fetches the pinned [S31 RTSA Lite 1.10.1 (build 1366494) and AOSL components](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack) into `build/mosaico-sdk` and verifies their combined SHA-256 digest. It does not use the S3 library or the MyBot app. For a local checkout of that revision, use `python3 tools/mosaico_sdk.py --local /path/to/mybot-esp32s31/components/mybot_stack` instead of the first command below.
 
 ```sh
 python3 tools/mosaico_sdk.py
@@ -32,7 +48,19 @@ python3 tools/build.py firmware --board esp-mosaico --config mosaico.local.yaml
 python3 tools/build.py macos
 ```
 
-Keep `build/fw-esp-mosaico/agora_bridge_esp_mosaico.bin` private. Import `build/private/esp-mosaico/mac.agorapair` into the new Mac app, not into v1.3.0. The first saved Mosaico pairing adds an independent third slot to the settings file (v3). Back up your original Mac settings before upgrading; the old app cannot read v3. CoreS3 and the AD35-S3/custom slot are retained. Use a distinct channel for each board. For token renewal, use `--refresh --config mosaico.local.yaml`, then rebuild the firmware and reimport the pairing.
+The wizard shows the channel and both UIDs before prompting for tokens. Choose a distinct channel for each board. Keep `mosaico.local.yaml`, `build/fw-esp-mosaico/agora_bridge_esp_mosaico.bin`, and `build/private/esp-mosaico/mac.agorapair` private. For [token renewal](rtc.md#renew-a-pairing), rebuild and update the board as well as the Mac pairing.
+
+## Upgrade the Mac app
+
+1. Quit the old app. Back up `~/Library/Application Support/Agora Bridge/settings.conf` if present and keep your original private pairing files. The settings file holds Keychain references, not a backup of the tokens themselves.
+2. Move `build/Agora Bridge.app` to `~/Applications`. To avoid accidentally launching an older copy, keep any rollback app in a ZIP archive. Start the installed app paused:
+
+```sh
+open -a "$HOME/Applications/Agora Bridge.app" --args --paused
+```
+
+3. Open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/esp-mosaico/mac.agorapair`. Check that **ESP-Mosaico** is selected, then save. If it is missing from the device menu, check that you launched **1.4.0 (build 7)** before changing credentials or file permissions.
+4. The first save with an ESP-Mosaico profile upgrades the settings file to **v3**, retaining CoreS3 and AD35-S3/custom pairings and unchanged Keychain references. **v1.3.0 cannot read v3.** To downgrade, quit Bridge and restore your earlier app and settings together. Saving only S3 profiles still uses v2.
 
 ## Before any write
 
@@ -46,4 +74,7 @@ python3 tools/check_layout.py esp-mosaico build/live-table.bin --self-test
 ```
 
 3. This offline check cannot select the bootable slot. Verify the boot selection and application independently. Stop on unknown slots, mismatches, secure boot or flash encryption. Do not use the S3 factory offset, a generic `app-flash`, full flash, or erase command. Preserve the bootloader, partition table, OTA selection, other app, assets, NVS and eFuses. Verify by readback before reboot.
-4. On the RTC build, use [touchscreen Wi-Fi setup](firmware.md#4-connect-to-wi-fi-or-change-networks). The app does not import MyBot credentials. Check that the board progresses from `WAIT MAC` to `HOLD TO TALK`, that a test pattern fits and updates, and that audio stops on release. See [acceptance tests](testing.md).
+
+## First connection
+
+Use [touchscreen Wi-Fi setup](firmware.md#4-connect-to-wi-fi-or-change-networks) on the RTC build. It does not import MyBot credentials. At `WAIT MAC`, hide sensitive content and start Bridge. When the board shows `HOLD TO TALK`, enable listening in the voice app and press until you see `ON AIR`. Release to mute. **The preview continues until you pause or quit Bridge.** See the [acceptance tests](testing.md).

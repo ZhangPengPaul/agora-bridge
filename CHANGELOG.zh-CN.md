@@ -2,6 +2,24 @@
 
 [Agora Bridge](README.zh-CN.md) · [English](CHANGELOG.md) · **简体中文**
 
+## v1.4.0 · 新增 ESP-Mosaico 支持
+
+ESP-Mosaico 成为继 CoreS3 和 AD35-S3 之后的第三款设备。Mac 端可切换已保存的配对，不必重新填写凭据。
+
+### 新增功能
+
+- **ESP32-S31 固件**：480 × 480 触屏底部保留 64 像素用于按住说话，其余 480 × 416 区域等比显示桌面，默认 3 fps。使用 ES8311 麦克风，支持保存 Wi-Fi 或仅本次连接。
+- **离线硬件自检**：运行 `python3 tools/build.py mosaico-self-test` 构建色块、触摸和麦克风电平测试固件。运行自检无需 RTC 账号、配对或联网。
+- **Mac 1.4.0（build 7）**：增加独立的 ESP-Mosaico 配对项，保留 CoreS3、AD35-S3 / 自定义配对及原有的钥匙串引用。同一时间只使用一份配对。
+
+### 升级与验证
+
+- 首次保存 Mosaico 配对前请备份设置。保存后设置文件升级到 **v3**，v1.3.0 无法读取。请使用 Mac 1.4.0 导入 `build/private/esp-mosaico/mac.agorapair`。
+- ESP-Mosaico 使用 ESP-IDF 6.1.1，单独下载 RISC-V 版 RTSA 和配套 AOSL。两块 ESP32-S3 继续使用 ESP-IDF 5.4.1。双 OTA 布局的 Mosaico **不能套用 S3 刷机命令**。
+- CoreBoard V1.2 已在仅 App ID 的隔离测试项目中完成真机联调。V1.0、V1.1 仅验证了引脚选择逻辑。三款 RTC 固件、离线自检版和 Mac 应用均已从源码构建。Token 仍需手动续期。
+
+[快速开始](README.zh-CN.md) · [ESP-Mosaico 指南](docs/mosaico.zh-CN.md) · [RTC 配对](docs/rtc.zh-CN.md) · [第三方说明](THIRD_PARTY_NOTICES.zh-CN.md)
+
 ## v1.3.0 · 首个公开版本
 
 用 ESP32-S3 当远程麦克风，把语音交给 Mac 上已有的语音应用，再从设备屏幕查看操作结果。无需自建语音识别或桌面控制服务。

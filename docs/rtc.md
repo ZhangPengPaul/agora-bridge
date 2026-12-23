@@ -11,7 +11,7 @@ Use the same App ID and channel on both endpoints, but assign a **different UID 
 
 ## Generate a matching pair
 
-Run this in an interactive terminal at the repository root:
+Run this in an interactive terminal at the repository root. The examples use `config.local.yaml` by default. For the [Mosaico workflow](mosaico.md), use `python3 tools/setup.py --init --config mosaico.local.yaml` instead. Do not repeat `--init` for an existing file.
 
 ```sh
 python3 tools/setup.py --init
@@ -51,7 +51,14 @@ python3 tools/setup.py --refresh
 python3 tools/build.py firmware
 ```
 
-Follow the [firmware guide](firmware.md) to update the application partition, then reimport the new `mac.agorapair` on the Mac. Replacing only the Mac token does not fix an expired device token.
+If you used `mosaico.local.yaml`, run these commands **instead** in the ESP-IDF 6.1.1 environment:
+
+```sh
+python3 tools/setup.py --refresh --config mosaico.local.yaml
+python3 tools/build.py firmware --board esp-mosaico --config mosaico.local.yaml
+```
+
+Follow the [ESP-Mosaico dual-OTA guide](mosaico.md#before-any-write) or the [CoreS3 / AD35-S3 guide](firmware.md) to update the application partition, then reimport the new `mac.agorapair` on the Mac. Replacing only the Mac token does not fix an expired device token.
 
 For multiple boards, use separate files such as `--config cores3.local.yaml`, `--config ad35.local.yaml`, and `--config mosaico.local.yaml`. Pass the matching option to `tools/setup.py --init`, `tools/setup.py --refresh`, and `tools/build.py firmware`. Generating another pairing for the same board type replaces that type's local build inputs. The Mac stores separate CoreS3, AD35-S3/custom, and [ESP-Mosaico](mosaico.md) profiles. Legacy CoreS3 pairings are read-only.
 

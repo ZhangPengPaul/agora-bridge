@@ -2,9 +2,9 @@
 
 [Agora Bridge](../README.zh-CN.md) · [English](README.md) · **简体中文**
 
-[从零构建、分区检查、首次及重新配网](../docs/firmware.zh-CN.md) · [配对和鉴权](../docs/rtc.zh-CN.md)
+[CoreS3 / AD35-S3 指南](../docs/firmware.zh-CN.md) · [ESP-Mosaico 指南](../docs/mosaico.zh-CN.md) · [配对和鉴权](../docs/rtc.zh-CN.md)
 
-`firmware/` 是独立的 ESP-IDF 工程。`main/CMakeLists.txt` 只链接所选板型。在仓库根目录执行 `python3 tools/build.py firmware`；不需要原来的机器人或桌面 Agent 项目。
+构建工具读取配对配置中的 `device.board`，自动选择对应的 ESP-IDF 工程。[S3 工程](CMakeLists.txt)使用 IDF 5.4.1，[S31 工程](boards/esp-mosaico/CMakeLists.txt)使用 IDF 6.1.1 和独立的依赖锁。两者共用 Wi-Fi、按住说话、音频和 JPEG 处理代码，不混用 RTC 库。
 
 | 板型 | 显示 | 麦克风 | PSRAM |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | ad35-s3 | 480×320，预览 480×288 | ES7210，双通道取槽位 0 | Octal |
 | [esp-mosaico](../docs/mosaico.zh-CN.md) | 480×480，预览 480×416 | ES8311，双通道取槽位 0 | Octal |
 
-S31 有[独立的 IDF 6.1 入口](boards/esp-mosaico/CMakeLists.txt)与组件锁，复用麦克风、配对、Wi-Fi、按住说话和 JPEG 处理。S3 工程不加载 S31 的组件。
+ESP-Mosaico 在启动屏幕和麦克风前通过 [revision.h](boards/esp-mosaico/revision.h) 选择引脚。[touch.h](boards/esp-mosaico/touch.h) 将 CST9220 报告映射到屏幕坐标，遇到无效数据或多点触摸时取消本次按压。[离线自检](boards/esp-mosaico/self_test.c)使用相同的板级驱动，不链接 RTSA。
 
 - 硬件基线为 Wireless-Tag ESP32 Agent Dev Kit **AD35-S3 V1.1**：[厂商主板图](https://github.com/wireless-tag-com/GTM/blob/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/Esp32AgentDevKit_Motherboard_Schematic_Diagram.pdf)、[厂商板级示例](https://github.com/wireless-tag-com/GTM/tree/ec97e56b1c3b842b0d8fe0d69800cf4f589d444a/doc/Schematic/examples/Esp32AgentDevKit/components/QM-Y1091-4832)。按主板图及示例使用 ST7796U 8 位 I80（不是 RGB 光栅）、FT6336U、AW9523，I²C SDA=5/SCL=4，I²S MCLK/BCLK/WS/DIN=47/14/13/21。未启用扬声器。启动检查扩展器 ID 与触控应答；若不匹配先核实 PCB 版本，不盲试另一组引脚。
 

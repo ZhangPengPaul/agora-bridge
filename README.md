@@ -13,24 +13,24 @@ Agora Bridge routes audio and video. Your voice app handles speech recognition a
 
 > **Releasing the button stops the microphone, not screen sharing.** Pause or quit Bridge to stop sharing. An active RTC session continues to use RTC resources.
 
-| Board | Configuration value | Display | Max preview | Talk button height |
-|---|---|---|---|---|
-| M5Stack CoreS3 | `cores3` | 320 × 240 | 320 × 208 | 32 px |
-| Wireless-Tag AD35-S3 V1.1 | `ad35-s3` | 480 × 320 | 480 × 288 | 32 px |
-| [Espressif ESP-Mosaico](docs/mosaico.md) (experimental) | `esp-mosaico` | 480 × 480 | 480 × 416 | 64 px |
+**[New in v1.4.0](CHANGELOG.md):** ESP-Mosaico has its own Mac pairing slot alongside CoreS3 and AD35-S3/custom. The Mac and board were tested together on CoreBoard V1.2. [ESP-Mosaico setup and upgrade guide →](docs/mosaico.md)
 
-> **ESP-Mosaico:** Use the [S31 setup and partition guide](docs/mosaico.md) instead of the S3 commands below. This target uses ESP-IDF 6.1.x, a separate RISC-V SDK, and an updated Mac app. It is not in v1.3.0.
+| Board | Configuration value | Chip / tested ESP-IDF | Display | Max preview | Talk button |
+|---|---|---|---|---|---|
+| [Espressif ESP-Mosaico](docs/mosaico.md) | `esp-mosaico` | ESP32-S31 / 6.1.1 | 480 × 480 | 480 × 416 | 64 px |
+| [M5Stack CoreS3](docs/firmware.md) | `cores3` | ESP32-S3 / 5.4.1 | 320 × 240 | 320 × 208 | 32 px |
+| [Wireless-Tag AD35-S3 V1.1](docs/firmware.md) | `ad35-s3` | ESP32-S3 / 5.4.1 | 480 × 320 | 480 × 288 | 32 px |
 
-The [first public release (v1.3.0)](CHANGELOG.md) is for developers building from source. It includes the Mac app and firmware sources, pairing tools, and the RTSA headers and prebuilt library for ESP32-S3. There is no Mac installer or pre-paired firmware.
+Build the Mac app and firmware from source. No Mac installer or pre-paired image is included. The repository includes the ESP32-S3 RTSA headers and library. The ESP32-S31 build fetches its own RISC-V SDK separately.
 
 Read the [third-party notices](THIRD_PARTY_NOTICES.md) before deploying. In particular, the AOSL dependency has additional restrictions on end-user devices. Confirm that your intended use and distribution are authorized.
 
 ## Quick start
 
-You need macOS 14.2 or later, Xcode Command Line Tools, Git, Python 3.9 or later, [ESP-IDF 5.4.1 for ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/get-started/index.html), and PyYAML in the ESP-IDF Python environment. Both endpoints need internet access.
+You need macOS 14.2 or later, Xcode Command Line Tools, Git, and PyYAML in your board's ESP-IDF Python environment. Both endpoints need internet access. Use **one** of the two build paths below. Do not mix the S3 and S31 toolchains.
 
 ```sh
-git clone https://github.com/ZhangPengPaul/agora-bridge.git
+git clone --branch v1.4.0 https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
@@ -46,32 +46,52 @@ brew install blackhole-2ch
 
 Restart if prompted. In **Audio MIDI Setup**, check that BlackHole 2ch is set to **48,000 Hz**. Keep the system audio output and alert sounds on your usual output device. Bridge does not bundle or install the driver.
 
-### 2. Pair the Mac and board
+### 2. Choose a board and generate a pairing
 
-Have your Agora App ID ready. **Choose the channel before generating tokens.** If you already have tokens, use the exact channel and UIDs they were issued for.
+Have your Agora App ID ready. **Choose the channel before generating tokens.** If you already have tokens, use the exact channel and UIDs they were issued for. Adjust the ESP-IDF path to your installation.
+
+**ESP-Mosaico (ESP32-S31)** — [ESP-IDF 6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1). Choose `esp-mosaico` in the wizard.
 
 ```sh
-# Adjust the path to your ESP-IDF installation.
+. "$HOME/esp/esp-idf-v6.1.1/export.sh"
+python3 tools/mosaico_sdk.py
+python3 tools/setup.py --init --config mosaico.local.yaml
+```
+
+**CoreS3 or AD35-S3 (ESP32-S3)** — [ESP-IDF 5.4.1](https://docs.espressif.com/projects/esp-idf/en/v5.4.1/esp32s3/get-started/index.html). Choose `cores3` or `ad35-s3`.
+
+```sh
 . "$HOME/esp/esp-idf-v5.4.1/export.sh"
 python3 tools/setup_sdk.py
 python3 tools/setup.py --init
 ```
 
-The wizard creates a private `config.local.yaml`. Select your board, enter the App ID, and keep the recommended `token` mode. Enter a channel name or leave it blank to generate one. The wizard displays the channel and both UIDs. [Generate RTC tokens](docs/rtc.md) and enter each one at the matching prompt.
+The wizard creates a private YAML file. Skip `--init` if it already exists. Select your board, enter the App ID, and keep the recommended `token` mode. Enter a channel name or leave it blank to generate one. The wizard displays the channel and both UIDs. [Generate RTC tokens](docs/rtc.md) and enter each one at the matching prompt.
 
 - **Keep secrets local.** Never put an App Certificate, REST credentials, or a Wi-Fi password in this configuration. Never publish the local config, pairing files, or build artifacts.
 - **Isolated tests only:** select `app_id_only` only if your test project explicitly permits joining without a token. Do not use this mode for sensitive audio, screen content, or unattended sessions.
-- **Manual setup:** copy [config.example.yaml](config.example.yaml) to `config.local.yaml`, run `chmod 600 config.local.yaml`, edit the copy, then run `python3 tools/setup.py`. In token mode, replace `channel: auto` with the actual channel before running the tool. Do not edit the tracked example.
+- **Manual setup:** copy [config.example.yaml](config.example.yaml) to `mosaico.local.yaml` or `config.local.yaml`, restrict the copy to mode `0600`, then edit it. Set `device.board` and replace `channel: auto` with the actual channel in token mode. The firmware build generates the pairing files. Do not edit the tracked example.
 
-### 3. Build and connect the board
+### 3. Build the Mac app and one firmware image
 
 ```sh
 python3 tools/build.py macos
+```
+
+**ESP-Mosaico:**
+
+```sh
+python3 tools/build.py firmware --board esp-mosaico --config mosaico.local.yaml
+```
+
+**CoreS3 or AD35-S3:**
+
+```sh
 python3 tools/build.py firmware
 ```
 
-1. Copy `build/Agora Bridge.app` to `~/Applications`. Quit any running version before replacing it. The app bundle contains no pairing credentials.
-2. Read the [firmware guide](docs/firmware.md) before flashing. Verify the hardware and partition layout and back up an existing device. The image is in `build/fw-<board>/`. **It contains the board's credentials, including its token in token mode.** Do not share it or flash an image built for a different board.
+1. Quit the previous Bridge and move `build/Agora Bridge.app` to `~/Applications`. Avoid leaving multiple runnable copies. The app bundle contains no pairing credentials. **Upgrading from v1.3.0?** Back up your settings before saving a Mosaico profile. See [Mac upgrade notes](docs/mosaico.md#upgrade-the-mac-app).
+2. Check the hardware, back up the device, and follow the **[ESP-Mosaico dual-OTA guide](docs/mosaico.md#before-any-write)** or **[CoreS3 / AD35-S3 guide](docs/firmware.md)**. The build does not flash the board. **The image in `build/fw-<board>/` contains device credentials.** Do not share it or flash it on another board.
 3. On first boot, enter your 2.4 GHz Wi-Fi credentials on the touchscreen. **Save + join** saves the network after the board gets an IP address. **Use once** leaves any saved network intact. To change networks, tap **Change Wi-Fi** at startup or hold the top edge of the screen for three seconds while running.
 
 ### 4. Import the pairing and try a voice command
@@ -100,7 +120,8 @@ Bridge sends one full display at a time, preserving its aspect ratio. It default
 ## Developer guides
 
 - [RTC setup, token issuance, renewal, and credential storage](docs/rtc.md)
-- [Build, flash, back up, and change Wi-Fi](docs/firmware.md)
+- [ESP-Mosaico: self-test, RTC build, partition checks, and Mac upgrade](docs/mosaico.md)
+- [CoreS3 and AD35-S3: build, flash, back up, and change Wi-Fi](docs/firmware.md)
 - [Firmware architecture, board drivers, and adding a board](firmware/README.md)
 - [Offline tests and hardware checks](docs/testing.md)
 
