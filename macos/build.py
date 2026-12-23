@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess as sp
+import tempfile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--with-tests', action='store_true')
@@ -14,18 +15,25 @@ args = parser.parse_args()
 base = Path(__file__).resolve().parents[1]
 src = base/'macos'
 output = base/'build'
-sdk = output/'rtc'
+# Keep both ZIPs and extracted frameworks separate from pre-migration builds.
+sdk = output/'rtc'/'agora'
 sdk.mkdir(mode=0o700, parents=True, exist_ok=True)
 flags, rpaths, frameworks = [], [], []
 for name, url, expected in json.loads((src/'sdk.json').read_text()):
-    if not url.startswith('https://download.shengwang.cn/swiftpm/'):
-        raise SystemExit('Not the official SDK distribution')
+    if not url.startswith('https://download.agora.io/swiftpm/'):
+        raise SystemExit('Expected the official Agora SDK distribution')
     archive = sdk/(name+'.zip')
-    if not archive.is_file():
-        sp.run(['curl', '--proto', '=https', '--proto-redir', '=https', '-fsSL', '--max-time',
-                '160', '--retry', '2', url, '-o', str(archive)], check=True)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
-        raise SystemExit('SDK checksum mismatch: '+name)
+    # An interrupted download must not become a cache hit on the next build.
+    with tempfile.TemporaryDirectory(dir=sdk) as tmp:
+        candidate = archive
+        if not archive.is_file():
+            candidate = Path(tmp)/archive.name
+            sp.run(['curl', '--proto', '=https', '--proto-redir', '=https', '-fsSL', '--max-time',
+                    '160', '--retry', '2', url, '-o', str(candidate)], check=True)
+        if hashlib.sha256(candidate.read_bytes()).hexdigest() != expected:
+            raise SystemExit('SDK checksum mismatch: '+name)
+        if candidate != archive:
+            candidate.replace(archive)
     framework = sdk/(name+'.xcframework')/'macos-arm64_x86_64'
     if not (framework/(name+'.framework')/name).is_file():
         sp.run(['ditto', '-x', '-k', str(archive), str(sdk)], check=True)

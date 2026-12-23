@@ -15,7 +15,7 @@ sh tests/test_display.sh
 python3 -B tests/firmware_images.py
 ```
 
-- `tests/run.sh`：YAML 和生成文件、模拟钥匙串、NVS 驱动替身、三板预览边界、音频、按住/松开、错误 UID 和断连行为。
+- `tests/run.sh`：Agora 品牌、控制台和 Token 文档链接、macOS SDK 下载地址及校验值格式、YAML 和生成文件、模拟钥匙串、NVS 驱动替身、三板预览边界、音频、按住/松开、错误 UID 和断连行为。
 - `tests/bundle_test.py`：在临时用户目录中验证应用安装、签名、依赖完整性和配对文件隔离。
 - `tests/test_display.sh`：AppKit 离屏菜单、跨屏选屏、旧帧隔离、模拟音频。需要能访问本机 WindowServer 的会话，不采集桌面。
 - `tests/firmware_images.py`：检查目标板、配对隔离、分区容量、Wi-Fi 组件、LVGL 键盘及 PSRAM 类型，不打印凭据。

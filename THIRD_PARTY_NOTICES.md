@@ -13,7 +13,7 @@ The [Apache License 2.0](LICENSE) at the repository root applies to Agora Bridge
 
 The firmware build checks the API header and static library against their expected hashes. Preserve the original copyright notices. Distributing these files with the project does not make the SDK available under this project's Apache license.
 
-[Pinned RTSA source directory](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/agora_rtc) · [RTSA API reference (Chinese)](https://docs.shengwang.cn/api-reference/rtsa/c/agora-rtc-api-8h)
+[Pinned RTSA source directory](https://github.com/junlon2006/mybot-esp32/tree/a5f5393b664125579a202e0d567a240fc0288dfd/components/mybot_stack/agora_rtc) · [Agora RTSA Lite API header for ESP32-S3](firmware/components/agora_rtc/include/agora_rtc_api.h)
 
 ## Obtained separately
 
@@ -33,7 +33,7 @@ The repository does not include AOSL source or libraries. The setup script retri
 
 ### Agora RTC SDK for macOS 4.7.0 and companion frameworks
 
-The Mac build downloads the frameworks listed in [macos/sdk.json](macos/sdk.json), verifies the archive checksums, and bundles them in your local app. The manifest includes versions, download URLs, and SHA-256 hashes. Frameworks and compiled apps are not committed to Git. Review the SDK terms separately before distributing a Mac installer.
+The Mac build downloads the frameworks listed in [macos/sdk.json](macos/sdk.json), verifies the archive checksums, and bundles them in your local app. The download URLs and SHA-256 checksums come from Agora's Swift package manifests for [AgoraRtcEngine_macOS 4.7.0](https://github.com/AgoraIO/AgoraRtcEngine_macOS/blob/4.7.0/Package.swift) and [AgoraInfra_macOS 1.3.16](https://github.com/AgoraIO/AgoraInfra_macOS/blob/1.3.16/Package.swift). Frameworks and compiled apps are not committed to Git. Review the SDK terms separately before distributing a Mac installer.
 
 ### BlackHole 2ch
 

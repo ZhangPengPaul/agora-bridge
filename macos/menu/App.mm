@@ -249,7 +249,7 @@ static ReaderLabel readerLabel(ReaderState readers) {
             case MenuPhase::connecting:
                 title = [device stringByAppendingString:@" · 连接中"];
                 sub = r.retrySeconds() ? [NSString stringWithFormat:@"%@ · %d 秒后重试",
-                                          issueText(r.issue), r.retrySeconds()] : @"正在连接声网 RTC";
+                                          issueText(r.issue), r.retrySeconds()] : @"正在连接 Agora RTC";
                 icon = @"arrow.triangle.2.circlepath";
                 color = NSColor.systemOrangeColor;
                 break;
@@ -300,7 +300,8 @@ static ReaderLabel readerLabel(ReaderState readers) {
     tray.button.accessibilityLabel = summary;
     deviceItem.title = configured ? [NSString stringWithFormat:@"设备    %@ · %@", device,
         profile.shareScreen ? @"语音 + 屏幕回传" : @"纯语音"] : @"设备    尚未配对";
-    rtcItem.title = r.joined() ? @"声网 RTC    已连接" : (active ? @"声网 RTC    连接中" : @"声网 RTC    已断开");
+    NSString *rtcStatus = r.joined() ? @"已连接" : (active ? @"连接中" : @"已断开");
+    rtcItem.title = [@"Agora RTC    " stringByAppendingString:rtcStatus];
     const auto &selectedPair = config.selectedPair();
     if (configured) {
         NSString *auth = r.expiring() ? @"Token 即将过期" :

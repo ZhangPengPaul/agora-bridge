@@ -2,6 +2,10 @@
 
 [Agora Bridge](README.md) · **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## Unreleased
+
+- The Mac menu now displays Agora RTC. The pairing wizard and guides link to Agora Console and Agora documentation. The Mac build downloads the global Agora RTC SDK 4.7.0 and its companion frameworks into a separate cache. Pairing files and firmware are unchanged.
+
 ## v1.4.0 — ESP-Mosaico support
 
 ESP-Mosaico joins CoreS3 and AD35-S3 as the third board supported by Agora Bridge. Switch between their saved profiles on the Mac without re-entering credentials.

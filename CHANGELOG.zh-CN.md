@@ -2,6 +2,10 @@
 
 [Agora Bridge](README.zh-CN.md) · [English](CHANGELOG.md) · **简体中文**
 
+## 尚未发布
+
+- Mac 菜单、配对向导和文档统一使用 Agora 品牌，提供 Agora Console 和 Agora 官方文档入口。Mac 构建改为下载全球版 Agora RTC SDK 4.7.0 及配套组件，单独缓存。配对文件和设备固件保持不变。
+
 ## v1.4.0 · 新增 ESP-Mosaico 支持
 
 ESP-Mosaico 成为继 CoreS3 和 AD35-S3 之后的第三款设备。Mac 端可切换已保存的配对，不必重新填写凭据。
@@ -26,7 +30,7 @@ ESP-Mosaico 成为继 CoreS3 和 AD35-S3 之后的第三款设备。Mac 端可�
 
 ### 支持的功能
 
-- **Mac 菜单栏应用**：连接声网 RTC，将设备语音送入 BlackHole 2ch，显示配对设备和音频读取状态，暂停或退出时尝试恢复原输入。
+- **Mac 菜单栏应用**：连接 Agora RTC，将设备语音送入 BlackHole 2ch，显示配对设备和音频读取状态，暂停或退出时尝试恢复原输入。
 - **设备固件**：支持 M5Stack CoreS3 和 Wireless-Tag AD35-S3 V1.1。按住说话、松开静音；触屏配网支持保存、临时连接和重新配网。
 - **屏幕回传**：支持纯语音或语音加 JPEG 回传。可固定主屏或在用户选定的屏幕间跟随活动窗口。默认 3 fps，CoreS3 上限 320 × 208，AD35-S3 上限 480 × 288。
 - **统一配对**：一份本地配置生成两端所需文件。默认使用 Token；仅限隔离测试项目显式选择免 Token 模式。

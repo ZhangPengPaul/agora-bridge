@@ -63,8 +63,15 @@ struct TestCall {
     runtime = std::make_unique<Runtime>();
     configured=YES;
     runtime->start(Pair(std::string(32,'a'),"test",15,16), config.active());
+    rtcItem = [NSMenuItem new];
+    detail = [NSTextField labelWithString:@""];
+    [self refresh];
+    assert([rtcItem.title hasPrefix:@"Agora RTC"] && [rtcItem.title containsString:@"连接中"]);
+    assert([detail.stringValue isEqualToString:@"正在连接 Agora RTC"]);
     runtime->tick();
     assert(runtime->online() && runtime->routed() && writes==1);
+    [self refresh];
+    assert([rtcItem.title hasPrefix:@"Agora RTC"] && [rtcItem.title containsString:@"已连接"]);
     layoutMain=1;
     available=approved={2};
     NSMenu *list=[[NSMenu alloc] initWithTitle:@"test"];
@@ -97,6 +104,7 @@ struct TestCall {
     sourceItem=[NSMenuItem new];
     [self refresh];
     assert(sourceItem.hidden);
+    assert([rtcItem.title hasPrefix:@"Agora RTC"] && [rtcItem.title containsString:@"已断开"]);
 }
 @end
 

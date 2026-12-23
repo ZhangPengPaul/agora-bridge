@@ -30,7 +30,7 @@ Read the [third-party notices](THIRD_PARTY_NOTICES.md) before deploying. In part
 You need macOS 14.2 or later, Xcode Command Line Tools, Git, and PyYAML in your board's ESP-IDF Python environment. Both endpoints need internet access. Use **one** of the two build paths below. Do not mix the S3 and S31 toolchains.
 
 ```sh
-git clone --branch v1.4.0 https://github.com/ZhangPengPaul/agora-bridge.git
+git clone https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
@@ -48,7 +48,7 @@ Restart if prompted. In **Audio MIDI Setup**, check that BlackHole 2ch is set to
 
 ### 2. Choose a board and generate a pairing
 
-Have your Agora App ID ready. **Choose the channel before generating tokens.** If you already have tokens, use the exact channel and UIDs they were issued for. Adjust the ESP-IDF path to your installation.
+Copy your project's App ID from [Agora Console](https://console.agora.io/). **Choose the channel before generating tokens.** If you already have tokens, use the exact channel and UIDs they were issued for. Adjust the ESP-IDF path to your installation.
 
 **ESP-Mosaico (ESP32-S31)** — [ESP-IDF 6.1.1](https://github.com/espressif/esp-idf/releases/tag/v6.1.1). Choose `esp-mosaico` in the wizard.
 
@@ -73,6 +73,8 @@ The wizard creates a private YAML file. Skip `--init` if it already exists. Sele
 - **Manual setup:** copy [config.example.yaml](config.example.yaml) to `mosaico.local.yaml` or `config.local.yaml`, restrict the copy to mode `0600`, then edit it. Set `device.board` and replace `channel: auto` with the actual channel in token mode. The firmware build generates the pairing files. Do not edit the tracked example.
 
 ### 3. Build the Mac app and one firmware image
+
+The first Mac build downloads the [Agora SDK frameworks](macos/sdk.json) from `download.agora.io`, verifies their SHA-256 checksums, and caches them in `build/rtc/agora/`. If you built an earlier version, you don't need to clear the old cache.
 
 ```sh
 python3 tools/build.py macos
@@ -106,7 +108,7 @@ The Mac menu is in Chinese. The labels below match the app.
 
 1. Stop other recording apps. In the menu bar, open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/<board>/mac.agorapair`, not the firmware header. Check the board, both UIDs, authentication mode, and video settings.
 2. Choose **Voice only** (`纯语音`) or **Voice + screen** (`语音 + 屏幕回传`). Voice only needs no screen recording permission. For screen sharing, hide sensitive content and allow screen recording when macOS prompts. A new local signature may require granting permission again. The preview starts only when the paired board is online.
-3. Click **Save** (`保存`), then **Start bridge** (`启动桥接`). Bridge switches the Mac's default input to BlackHole 2ch. Wait for the board to change from `WAIT MAC` to `HOLD TO TALK`.
+3. Click **Save** (`保存`), then **Start bridge** (`启动桥接`). Bridge switches the Mac's default input to BlackHole 2ch. Check that the menu shows **Agora RTC** as connected (`已连接`). Wait for the board to change from `WAIT MAC` to `HOLD TO TALK`.
 4. Select **BlackHole 2ch** in your voice app and start listening. In Skydive, choose **Session → Start Voice**. An orange dot means no app is reading BlackHole. Green means a reader is active, not that speech was recognized.
 5. Hold the bottom button. Wait for `ON AIR`, then say “Repeat these four digits without doing anything else,” followed by four digits. Release to mute. Each press lasts at most 30 seconds.
 6. When finished, stop the voice app first, then **Pause bridge** (`暂停桥接`) or **Quit** (`退出 Agora Bridge`). Bridge tries to restore the previous input and may ask you to wait if another app is still recording. A paired app reconnects automatically on the next normal launch.

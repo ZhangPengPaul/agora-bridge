@@ -1,37 +1,37 @@
 [
   [
     "AgoraRtcKit",
-    "https://download.shengwang.cn/swiftpm/ShengwangRtcEngine_macOS/4.7.0/AgoraRtcKit.xcframework.zip",
-    "1b9b43ef42f8f39b51bce84bc8c3a3e97d8692e6fd1d982cc6541ce82d6915e9"
+    "https://download.agora.io/swiftpm/AgoraRtcEngine_macOS/4.7.0/AgoraRtcKit.xcframework.zip",
+    "4d833980a4aaaa0d26dd48765577c56f735c4ecefde2313fcb60af3d7267d73f"
   ],
   [
     "Agorafdkaac",
-    "https://download.shengwang.cn/swiftpm/ShengwangRtcEngine_macOS/4.7.0/Agorafdkaac.xcframework.zip",
-    "fdad2baea015cf4ba72527eebdf000b884d76d9f243c68bc93aec2fe66331802"
+    "https://download.agora.io/swiftpm/AgoraRtcEngine_macOS/4.7.0/Agorafdkaac.xcframework.zip",
+    "078996a00bc41e91e428f7ddb86446cfdcdd9dc5e6aa96cf46943bb1516b6268"
   ],
   [
     "Agoraffmpeg",
-    "https://download.shengwang.cn/swiftpm/ShengwangRtcEngine_macOS/4.7.0/Agoraffmpeg.xcframework.zip",
-    "022f9b59aafbc8739e22aaeb0cdc9ceee523a41d8e0c1f41bcff63bd32daa691"
+    "https://download.agora.io/swiftpm/AgoraRtcEngine_macOS/4.7.0/Agoraffmpeg.xcframework.zip",
+    "17c2eadcfa5a5d57fdc13176de0240c66d4fd9d47ce4b6b9e978e6a76a4e1e78"
   ],
   [
     "AgoraSoundTouch",
-    "https://download.shengwang.cn/swiftpm/ShengwangRtcEngine_macOS/4.7.0/AgoraSoundTouch.xcframework.zip",
-    "50b739846ffebfe08e9f626629929ea979d8f233a7f6ef67cd6228e4b92dd146"
+    "https://download.agora.io/swiftpm/AgoraRtcEngine_macOS/4.7.0/AgoraSoundTouch.xcframework.zip",
+    "42bce56db49c656bb0330c4b1ecc6c923bffe58008e16f76cd70bf9e9943af2f"
   ],
   [
     "video_dec",
-    "https://download.shengwang.cn/swiftpm/ShengwangRtcEngine_macOS/4.7.0/video_dec.xcframework.zip",
-    "1b8e46df5a8ee939e5cbbecdd09c9814ee939c80f18254ae4151237594327c34"
+    "https://download.agora.io/swiftpm/AgoraRtcEngine_macOS/4.7.0/video_dec.xcframework.zip",
+    "618c8884ee0384c32019d55c7f383c1d18f06652a0ef3efa513e50c1133727a2"
   ],
   [
     "aosl",
-    "https://download.shengwang.cn/swiftpm/ShengwangInfra_macOS/1.3.16/aosl.xcframework.zip",
-    "ad2603bbd31dc14912057f4f46f17b66c89452505db30843a3cd53fcbc0f79af"
+    "https://download.agora.io/swiftpm/AgoraInfra_macOS/1.3.16/aosl.xcframework.zip",
+    "9c0200d033fe21b9675f12ef6398535924fe4ba7dfec6628d374a49933cc295c"
   ],
   [
     "AgoraScreenCaptureExtension",
-    "https://download.shengwang.cn/swiftpm/ShengwangRtcEngine_macOS/4.7.0/AgoraScreenCaptureExtension.xcframework.zip",
-    "7efc38cba46021cfa8a7b7f26abfe99481d6e56ccbd05845d732e9d5fd59cc0c"
+    "https://download.agora.io/swiftpm/AgoraRtcEngine_macOS/4.7.0/AgoraScreenCaptureExtension.xcframework.zip",
+    "1f195ee33d7788781ec4dd289e448d4b7993141ee5be1bb00942470ab67e59a2"
   ]
 ]

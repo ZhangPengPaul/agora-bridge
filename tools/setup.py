@@ -96,7 +96,10 @@ def tokens(a):
     require(sys.stdin.isatty(), 'Use an interactive terminal or edit the private YAML file')
     print('Issue RTC tokens for this channel:',a['channel'])
     print('Mac UID:',a['mac_uid'],'  Device UID:',a['device_uid'])
-    print('https://docs.shengwang.cn/realtime-media/rtc/build/setup-and-access/token-authentication')
+    print('Agora Console: https://console.agora.io/ (Manage credentials → Generate Temp Token)')
+    print('Use this channel twice: once for the Mac UID and once for the device UID.')
+    print('Temporary tokens: https://docs.agora.io/en/introduction/account')
+    print('Token server: https://docs.agora.io/en/realtime-media/rtc/build/authenticate-users/deploy-token-server')
     a['mac_token'] = getpass.getpass('Mac RTC token: ').strip()
     a['device_token'] = getpass.getpass('Device RTC token (repeat only if explicitly UID-independent): ').strip()
 

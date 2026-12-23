@@ -19,7 +19,7 @@ python3 -B tests/firmware_images.py
 
 | Check | What it verifies |
 |---|---|
-| `tests/run.sh` | YAML and generated files, mock Keychain and NVS operations, preview limits on all three boards, audio, press/release behavior, wrong UIDs, and disconnects. |
+| `tests/run.sh` | Agora branding, Console and token guide links, macOS SDK URLs and checksum format, YAML and generated files, mock Keychain and NVS operations, preview limits on all three boards, audio, press/release behavior, wrong UIDs, and disconnects. |
 | `tests/bundle_test.py` | The app can be installed into a temporary home directory, is signed and self-contained, and does not include local pairings. |
 | `tests/test_display.sh` | Offscreen AppKit menus, display switching, stale-frame isolation, and simulated audio. Requires a session with access to WindowServer. It does not capture your desktop. |
 | `tests/firmware_images.py` | Target board, credential separation, partition capacity, Wi-Fi components, LVGL keyboard, and PSRAM type. It does not print credentials. |

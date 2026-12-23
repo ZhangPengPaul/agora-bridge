@@ -6,7 +6,7 @@ Use the same App ID and channel on both endpoints, but assign a **different UID 
 
 ## Choose an authentication mode
 
-- **`token` (default, recommended):** Create a project with **App ID + Token** in [Agora Console](https://console.agora.io/) or [Shengwang Console](https://console.shengwang.cn/). Enabling a certificate does not by itself guarantee that App ID-only joins have been disabled. For an existing project, upgrade both endpoints before tightening the [project settings](https://docs.agora.io/en/introduction/projects). See also [Shengwang authentication settings (Chinese)](https://docs.shengwang.cn/introduction/user-guides/manage-authentication).
+- **`token` (default, recommended):** In [Agora Console](https://console.agora.io/), create a project with **App ID + Token**. On an existing project, enabling an App Certificate alone may still allow App ID-only joins. Upgrade both endpoints before requiring tokens in the [project settings](https://docs.agora.io/en/introduction/projects).
 - **`app_id_only`:** Use only in an isolated test project that explicitly allows joins without a token. Leave both token fields empty. A random channel and a UID check are not authentication. Bridge does not retry a failed token login with an empty token.
 
 ## Generate a matching pair
@@ -25,10 +25,11 @@ python3 tools/setup.py --init
 
 ### Temporary tokens for a bench test
 
-- In [Agora Console](https://docs.agora.io/en/introduction/account), open the project's **Manage credentials → Generate Temp Token** dialog. If it requests a channel and RTC UID, generate one token per UID using the same channel.
-- In [Shengwang Console (Chinese)](https://docs.shengwang.cn/realtime-media/rtc/build/setup-and-access/enable-service), choose **Overview → Temporary token generator → Add product → RTC**. Enter the same channel. The temporary token in this flow is valid for 24 hours.
+1. On the [Agora Console](https://console.agora.io/) home page, find the project that matches your App ID. Choose **Manage credentials → Generate Temp Token**.
+2. Enter the channel shown by the wizard and the **Mac UID**. Generate the token and paste it at the Mac prompt.
+3. Repeat with the **same channel** and the **Device UID**. Paste this token at the device prompt.
 
-Only reuse a temporary token on both endpoints if you have confirmed that it is **not bound to a UID**. Such a token cannot distinguish the two endpoints. Check the expiration shown by your console.
+Check the expiration shown in the console. Never reuse a UID-bound token for the other endpoint. A token that is explicitly UID-independent cannot distinguish the endpoints. See [Generate temporary tokens](https://docs.agora.io/en/introduction/account).
 
 ### Separate tokens from a trusted server
 
@@ -38,8 +39,7 @@ Issue two short-lived AccessToken2 tokens, for example by calling `build_token_w
 
 - [Deploy a token server and choose a token builder](https://docs.agora.io/en/realtime-media/rtc/build/authenticate-users/deploy-token-server)
 - [Official Python 3 RtcTokenBuilder2 sample](https://github.com/AgoraIO/Tools/blob/master/DynamicKey/AgoraDynamicKey/python3/sample/RtcTokenBuilder2Sample.py)
-- [Token authentication and language examples (Chinese)](https://docs.shengwang.cn/realtime-media/rtc/build/setup-and-access/token-authentication)
-- [RTSA Lite join and renewal APIs (Chinese)](https://docs.shengwang.cn/api-reference/rtsa/c/agora-rtc-api-8h)
+- [Agora RTSA Lite API header for ESP32-S3](../firmware/components/agora_rtc/include/agora_rtc_api.h) (`agora_rtc_join_channel`, `agora_rtc_renew_token`)
 
 ## Renew a pairing
 

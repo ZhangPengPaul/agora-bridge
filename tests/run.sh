@@ -6,6 +6,7 @@ umask 077
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 python3 -B tests/test_config.py
+python3 -B tests/test_agora.py
 for board in cores3 ad35-s3 esp-mosaico; do
     flag="-DBRIDGE_BOARD_PROFILE=\"firmware/boards/$board/board_profile.h\""
     cc -std=c11 -Wall -Wextra -Werror "$flag" tests/board_test.c -o "$out/board"
