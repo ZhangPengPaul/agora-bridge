@@ -2,6 +2,10 @@
 
 [Agora Bridge](README.md) · **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## Unreleased
+
+- **Firmware:** Tap once to stream microphone audio hands-free, then tap again to mute. Lifting your finger no longer mutes, and the 30-second limit is gone. Disconnects and UI stalls force mute. Screen sharing is independent. Existing Mac pairings remain compatible.
+
 ## v1.4.1 — Global SDK and Agora branding
 
 **Upgrading from v1.4.0?** Rebuild only the Mac app with `python3 tools/build.py macos`. Keep your working pairing and board firmware. No reflash is required for CoreS3, AD35-S3, or ESP-Mosaico.

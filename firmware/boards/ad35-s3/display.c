@@ -141,7 +141,15 @@ static void read_touch(lv_indev_t *input, lv_indev_data_t *data) {
     const int64_t start_us = esp_timer_get_time();
 #endif
     esp_err_t rc = i2c_master_transmit_receive(touch, &reg, 1, bytes, sizeof(bytes), 20);
-    if (rc == ESP_OK && ad35_touch(bytes, &x, &y)) {
+    static bool blocked;
+    if (rc == ESP_OK && ad35_release(bytes)) {
+        blocked = false;
+    } else if (rc != ESP_OK || !ad35_touch(bytes, &x, &y)) {
+        // Do not turn a failed read or a second finger into a tap.
+        blocked = true;
+        if (lv_indev_get_state(input) == LV_INDEV_STATE_PRESSED)
+            lv_indev_wait_release(input);
+    } else if (!blocked) {
         data->point.x = x;
         data->point.y = y;
         data->state = LV_INDEV_STATE_PRESSED;

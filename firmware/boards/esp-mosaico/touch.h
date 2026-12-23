@@ -9,7 +9,7 @@ typedef struct {
 } MosaicoContact;
 
 // Only consume a new CST9220 report. No IRQ means no change, not a release.
-// A bad report cannot hold the microphone open or start a new press.
+// A bad report cancels the gesture until the next clean release.
 static inline void mosaico_report(MosaicoContact *c, bool ok, unsigned count,
                                    uint16_t x, uint16_t y) {
     if (ok && !count) {

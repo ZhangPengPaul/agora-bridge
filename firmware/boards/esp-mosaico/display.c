@@ -159,6 +159,9 @@ static void read_touch(lv_indev_t *dev, lv_indev_data_t *data) {
         esp_err_t err = esp_lcd_touch_read_data(touch);
         if (err == ESP_OK) err = esp_lcd_touch_get_data(touch, points, &count, 2);
         mosaico_report(&contact, err == ESP_OK, count, points[0].x, points[0].y);
+        // Invalid reports look like a release to LVGL. Cancel rather than click.
+        if (contact.blocked && lv_indev_get_state(dev) == LV_INDEV_STATE_PRESSED)
+            lv_indev_wait_release(dev);
     }
     data->state = contact.down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
     data->point.x = contact.x;

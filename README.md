@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Use an ESP32-S3 or ESP32-S31 board as a push-to-talk microphone for a Mac, even when they're on different networks. Hold the button to talk to a voice app on the Mac. If you enable screen sharing, you can watch the result on the board.
+Use an ESP32-S3 or ESP32-S31 as a wireless microphone for a Mac, even across different networks. Tap the bottom bar once to talk to a voice app on the Mac, then tap again to mute. Optional screen sharing shows the result on the board.
 
 ```text
 Board microphone → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → Voice app
@@ -11,11 +11,11 @@ Board display    ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptu
 
 Agora Bridge routes audio and video. Your voice app handles speech recognition and any desktop actions. You start and authorize that app (for example, Skydive or Freefall) separately. Bridge itself needs neither ConvoAI nor a model API key. It does not send the Mac's speaker audio back to the board.
 
-> **Releasing the button stops the microphone, not screen sharing.** Pause or quit Bridge to stop sharing. An active RTC session continues to use RTC resources.
+> **Lifting your finger no longer mutes the microphone.** While the bar is red, the board keeps sending audio until you tap again. Muting does not stop screen sharing. Pause or quit Bridge to stop sharing.
 
-**[New in v1.4.1](CHANGELOG.md):** The Mac app uses the global Agora RTC SDK distribution. The pairing wizard and both language guides point to [Agora Console](https://console.agora.io/).
+**[Firmware change](CHANGELOG.md):** This checkout uses tap-to-toggle. If your board shows `HOLD TO TALK`, it still runs the previous firmware. Updating the Mac app alone cannot change how the button works.
 
-**Upgrading from v1.4.0?** With a working pairing, run `python3 tools/build.py macos` from the v1.4.1 source and replace the Mac app. Keep your settings and board firmware. You don't need to pair again or reflash the board for this update. [Mac upgrade steps](docs/mosaico.md#upgrade-the-mac-app)
+**Upgrading from v1.4.1?** Keep the existing Mac app and a valid pairing. Build and update only the board application using the [ESP-Mosaico](docs/mosaico.md#before-any-write) or [CoreS3 / AD35-S3](docs/firmware.md) instructions.
 
 | Board | Configuration value | Chip / tested ESP-IDF | Display | Max preview | Talk button |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Read the [third-party notices](THIRD_PARTY_NOTICES.md) before deploying. In part
 You need macOS 14.2 or later, Xcode Command Line Tools, Git, and PyYAML in your board's ESP-IDF Python environment. Both endpoints need internet access. Use **one** of the two build paths below. Do not mix the S3 and S31 toolchains.
 
 ```sh
-git clone --branch v1.4.1 https://github.com/ZhangPengPaul/agora-bridge.git
+git clone https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
@@ -110,9 +110,9 @@ The Mac menu is in Chinese. The labels below match the app.
 
 1. Stop other recording apps. In the menu bar, open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/<board>/mac.agorapair`, not the firmware header. Check the board, both UIDs, authentication mode, and video settings.
 2. Choose **Voice only** (`纯语音`) or **Voice + screen** (`语音 + 屏幕回传`). Voice only needs no screen recording permission. For screen sharing, hide sensitive content and allow screen recording when macOS prompts. A new local signature may require granting permission again. The preview starts only when the paired board is online.
-3. Click **Save** (`保存`), then **Start bridge** (`启动桥接`). Bridge switches the Mac's default input to BlackHole 2ch. Check that the menu shows **Agora RTC** as connected (`已连接`). Wait for the board to change from `WAIT MAC` to `HOLD TO TALK`.
+3. Click **Save** (`保存`), then **Start bridge** (`启动桥接`). Bridge switches the Mac's default input to BlackHole 2ch. Check that the menu shows **Agora RTC** as connected (`已连接`). Wait for the board to change from `WAIT MAC` to `TAP TO TALK`.
 4. Select **BlackHole 2ch** in your voice app and start listening. In Skydive, choose **Session → Start Voice**. An orange dot means no app is reading BlackHole. Green means a reader is active, not that speech was recognized.
-5. Hold the bottom button. Wait for `ON AIR`, then say “Repeat these four digits without doing anything else,” followed by four digits. Release to mute. Each press lasts at most 30 seconds.
+5. Tap the green bar, lift your finger and wait for `ON AIR - TAP TO STOP`. Say “Repeat these four digits without doing anything else,” followed by four digits. Tap the red bar to mute and check it returns to green. There is no 30-second cutoff. The board starts muted and stays muted after a disconnect and reconnect.
 6. When finished, stop the voice app first, then **Pause bridge** (`暂停桥接`) or **Quit** (`退出 Agora Bridge`). Bridge tries to restore the previous input and may ask you to wait if another app is still recording. A paired app reconnects automatically on the next normal launch.
 
 ## Sharing one of several displays

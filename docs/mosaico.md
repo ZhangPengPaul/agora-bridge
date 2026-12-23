@@ -2,7 +2,7 @@
 
 [Agora Bridge](../README.md) · **English** · [简体中文](mosaico.zh-CN.md)
 
-Use the ESP-Mosaico touchscreen to talk to a Mac voice app and view the active display. For a new pairing, build both endpoints from the same checkout. ESP-Mosaico support starts with Mac v1.4.0. If you already use that version, [upgrade only the Mac app](#upgrade-the-mac-app) for v1.4.1.
+Tap the bottom bar to talk to a Mac voice app while viewing the active display. Tap again to mute. For a new pairing, build both endpoints from the same checkout. ESP-Mosaico support starts with Mac v1.4.0. The new tap-to-toggle control requires a [board firmware update](#before-any-write), not a Mac app update.
 
 | What was tested | Result |
 |---|---|
@@ -14,7 +14,7 @@ Use the ESP-Mosaico touchscreen to talk to a Mac voice app and view the active d
 
 ## Hardware
 
-- 480 × 480 CO5300 AMOLED over QSPI, CST9220 touch, ES8311 microphone. The JPEG preview fits a 480 × 416 box at 3 fps by default. The bottom 64 pixels stay available for push-to-talk. A landscape desktop will normally use less than 416 pixels of height.
+- 480 × 480 CO5300 AMOLED over QSPI, CST9220 touch, ES8311 microphone. The JPEG preview fits a 480 × 416 box at 3 fps by default. The bottom 64 pixels contain the microphone toggle. A landscape desktop will normally use less than 416 pixels of height.
 - The board reads the low 16 bits of eFuse USER_DATA before selecting revision-specific pins. [V1.0](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide_v1.0.html) uses SDA/SCL 0/1, LCD clock/reset 44/42, and a separate GPIO56 codec power gate. [V1.2](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html) uses 56/3 and 42/44 respectively. V1.1 follows the V1.2 map as in [Espressif's BSP](https://github.com/esp-mosaico/esp-mosaico-bsp/tree/587a20eaa284deee6db8bbdae1317638aaeecaf6). A read failure, zero, or an unknown revision stops initialization. Never burn eFuses to work around this check.
 - I²S receives 16 kHz, 16-bit samples on MCU GPIO40 (codec DOUT), slot 0. The amplifier stays off. USB is a CDC log port only, not a UAC sound card or automatic downloader. Remove expansion modules before testing the power and pin mapping.
 
@@ -34,7 +34,7 @@ python3 -c 'import yaml'
 python3 tools/build.py mosaico-self-test
 ```
 
-This optional offline test needs no account or pairing. Its image is `build/fw-esp-mosaico-self-test/agora_bridge_mosaico_self_test.bin`. Expect red, green, and blue blocks. Hold **HOLD TO TEST MIC** and speak: the button should turn red and the level bar should move. Release to stop. No audio is transmitted or saved. This image does not test RTC or Wi-Fi.
+This optional offline test needs no account or pairing. Its image is `build/fw-esp-mosaico-self-test/agora_bridge_mosaico_self_test.bin`. Expect red, green, and blue blocks. Tap **TAP TO TEST MIC** and speak with your finger off the screen. The level bar should move. Tap the red **MIC ON - TAP TO STOP** button to stop. No audio is transmitted or saved. This image does not test RTC or Wi-Fi.
 
 ### RTC firmware and Mac app
 
@@ -52,7 +52,7 @@ The wizard shows the channel and both UIDs before prompting for tokens. Choose a
 
 ## Upgrade the Mac app
 
-For an existing v1.4.0 pairing with valid credentials, run `python3 tools/build.py macos` from the v1.4.1 source. Follow steps 1–2, check that your saved profile is selected, then start Bridge. Skip the import and board flashing steps. macOS may ask you to grant screen recording permission again after a local rebuild.
+For a Mac-only upgrade from v1.4.0 to v1.4.1 with valid credentials, run `python3 tools/build.py macos` from the v1.4.1 source. Follow steps 1–2, check that your saved profile is selected, then start Bridge. This leaves the existing board controls unchanged. macOS may ask you to grant screen recording permission again after a local rebuild.
 
 1. Quit the old app. Back up `~/Library/Application Support/Agora Bridge/settings.conf` if present and keep your original private pairing files. The settings file holds Keychain references, not a backup of the tokens themselves.
 2. Move `build/Agora Bridge.app` to `~/Applications`. To avoid accidentally launching an older copy, keep any rollback app in a ZIP archive. Start the installed app paused:
@@ -79,4 +79,4 @@ python3 tools/check_layout.py esp-mosaico build/live-table.bin --self-test
 
 ## First connection
 
-Use [touchscreen Wi-Fi setup](firmware.md#4-connect-to-wi-fi-or-change-networks) on the RTC build. It does not import MyBot credentials. At `WAIT MAC`, hide sensitive content and start Bridge. When the board shows `HOLD TO TALK`, enable listening in the voice app and press until you see `ON AIR`. Release to mute. **The preview continues until you pause or quit Bridge.** See the [acceptance tests](testing.md).
+Use [touchscreen Wi-Fi setup](firmware.md#4-connect-to-wi-fi-or-change-networks) on the RTC build. It does not import MyBot credentials. At `WAIT MAC`, hide sensitive content and start Bridge. When the board shows `TAP TO TALK`, enable listening in the voice app. Tap once, wait for `ON AIR - TAP TO STOP`, then speak. Tap again to mute. **The preview continues until you pause or quit Bridge.** See the [acceptance tests](testing.md).

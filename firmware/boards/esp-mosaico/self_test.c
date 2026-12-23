@@ -1,7 +1,7 @@
 // Factory-independent bring-up. No pairing, Wi-Fi, RTC, storage or audio playback.
 // Only aggregate level is displayed. The LED bar is driven by the actual ADC.
 #include "board.h"
-#include "gate.h"
+#include "mic_button.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -16,9 +16,13 @@ static void event(lv_event_t *e) {
     const lv_event_code_t code = lv_event_get_code(e);
     const int64_t t = now();
     portENTER_CRITICAL(&lock);
-    if (code == LV_EVENT_PRESSED) press(&gate, t);
-    if (code == LV_EVENT_PRESSING) heartbeat(&gate, t);
-    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) lift(&gate);
+    mic_button_event(&gate, code, t);
+    portEXIT_CRITICAL(&lock);
+}
+
+static void ui_tick(lv_timer_t *unused) {
+    portENTER_CRITICAL(&lock);
+    gate_ui_tick(&gate, now());
     portEXIT_CRITICAL(&lock);
 }
 
@@ -48,12 +52,13 @@ static void draw(void) {
     lv_obj_add_event_cb(bar, event, LV_EVENT_ALL, NULL);
     caption = lv_label_create(bar);
     lv_obj_center(caption);
+    lv_timer_create(ui_tick, 70, NULL);
 }
 
 static void status(bool open, bool error, int peak) {
     lvgl_port_lock(0);
     lv_obj_set_style_bg_color(bar, lv_color_hex(error ? 0x475569 : open ? 0xd54233 : 0x057f70), 0);
-    lv_label_set_text(caption, error ? "MIC ERROR" : open ? "MIC ON  /  LOCAL ONLY" : "HOLD TO TEST MIC");
+    lv_label_set_text(caption, error ? "MIC ERROR" : open ? "MIC ON - TAP TO STOP" : "TAP TO TEST MIC");
     lv_bar_set_value(level, peak > 8192 ? 100 : peak * 100 / 8192, LV_ANIM_OFF);
     lvgl_port_unlock();
 }
@@ -81,6 +86,7 @@ void app_main(void) {
             if (rc != ESP_OK) return;
             ESP_LOGI("self_test", "mic off");
             open = false;
+            continue;
         }
         if (!active) {
             vTaskDelay(pdMS_TO_TICKS(20));
@@ -94,7 +100,6 @@ void app_main(void) {
             epoch = next;
             open = true;
             ESP_LOGI("self_test", "mic on, local only");
-            status(true, false, 0);
             continue;
         }
         if (board_mic_read(samples, 320) != ESP_OK) {

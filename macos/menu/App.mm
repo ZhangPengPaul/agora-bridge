@@ -268,7 +268,7 @@ static ReaderLabel readerLabel(ReaderState readers) {
             case MenuPhase::sharing:
                 title = [device stringByAppendingString:@" · 在线"];
                 sub = r.receivingVoice() ? @"正在接收语音 · 屏幕共享中" :
-                    readers == ReaderState::active && config.isCore() ? @"屏幕共享中 · 按住设备说话" : @"屏幕共享中";
+                    readers == ReaderState::active && config.isCore() ? @"屏幕共享中 · 使用设备麦克风按钮" : @"屏幕共享中";
                 icon = r.receivingVoice() ? @"waveform" : @"rectangle.inset.filled.and.person.filled";
                 color = NSColor.systemGreenColor;
                 break;

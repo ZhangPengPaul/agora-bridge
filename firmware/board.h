@@ -6,7 +6,7 @@
 #include "esp_lvgl_port.h"
 
 // Each board registers one LVGL display and one aligned touch input.
-// The microphone is constructed lazily on the first authorized press.
+// The microphone is constructed lazily on the first authorized tap.
 esp_err_t board_display_start(void);
 esp_err_t board_backlight_on(void);
 // Produce exactly 'count' signed 16 kHz mono samples per read. Non-codec

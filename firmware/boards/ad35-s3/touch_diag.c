@@ -41,11 +41,11 @@ static void report(void *arg) {
                      (unsigned long)r.hw.gap_ms, (unsigned long)r.hw.read_us);
         } else {
             const Gate *g = &r.ptt.state;
-            ESP_LOGI(TAG, "t=%lu s=%lu %s link=%d down=%d open=%d epoch=%lu mic=%lu age=%lu gap=%lu",
-                     (unsigned long)r.at, (unsigned long)r.seq, r.action, g->connected, g->down, g->open,
+            ESP_LOGI(TAG, "t=%lu s=%lu %s link=%d armed=%d open=%d epoch=%lu mic=%lu age=%lu ui_gap=%lu",
+                     (unsigned long)r.at, (unsigned long)r.seq, r.action, g->connected, g->armed, g->open,
                      (unsigned long)g->epoch, (unsigned long)r.ptt.mic_epoch,
-                     g->down ? (unsigned long)(r.at - (uint32_t)g->started_ms) : 0UL,
-                     g->down ? (unsigned long)(r.at - (uint32_t)g->last_touch_ms) : 0UL);
+                     g->open ? (unsigned long)(r.at - (uint32_t)g->started_ms) : 0UL,
+                     g->open ? (unsigned long)(r.at - (uint32_t)g->last_ui_ms) : 0UL);
         }
     }
     vTaskDelete(NULL);

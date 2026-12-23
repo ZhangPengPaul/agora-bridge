@@ -55,6 +55,9 @@ class Images(unittest.TestCase):
                     self.assertEqual(entries[b'nvs'], (1,2,0x9000,0x6000))
                 image=(folder/project['app_bin']).read_bytes()
                 self.assertLessEqual((len(image)+4095)&~4095,capacity)
+                self.assertIn(b'TAP TO TALK', image)
+                self.assertIn(b'ON AIR - TAP TO STOP', image)
+                self.assertNotIn(b'HOLD TO TALK', image)
                 self.assertTrue(app in image and channel in image)
                 match=re.search(rb'#define MIC_TOKEN "([^"]+)"',header)
                 if fields[2]==b'token':
@@ -79,7 +82,7 @@ class Images(unittest.TestCase):
         target = 'agora_bridge_mosaico_self_test'
         image = (folder/(target+'.bin')).read_bytes()
         self.assertEqual(int.from_bytes(image[12:14],'little'),32)
-        self.assertIn(b'HOLD TO TEST MIC',image)
+        self.assertIn(b'TAP TO TEST MIC',image)
         self.assertNotIn(b'Change Wi-Fi',image)
         self.assertNotIn('libagora-rtc-sdk.a', (folder/(target+'.map')).read_text())
         commands = (folder/'compile_commands.json').read_text()

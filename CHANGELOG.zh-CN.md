@@ -2,6 +2,10 @@
 
 [Agora Bridge](README.zh-CN.md) · [English](CHANGELOG.md) · **简体中文**
 
+## 尚未发布
+
+- **设备固件**：轻点一次持续开麦，再点一次静音。松手不再停发，取消 30 秒上限。断线或界面卡死会自动静音。开关麦克风不影响屏幕回传，可沿用 Mac 端原有配对。
+
 ## v1.4.1 · 全球版 SDK 与 Agora 品牌统一
 
 **从 v1.4.0 升级？** 只需运行 `python3 tools/build.py macos` 重新构建 Mac 应用。已有配对仍有效时可直接沿用。CoreS3、AD35-S3 和 ESP-Mosaico 均无需为本次更新重新刷机。

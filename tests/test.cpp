@@ -1,42 +1,7 @@
-#include "../firmware/gate.h"
 #include "../macos/pipe.hpp"
 #include <cassert>
 #include <cstdio>
 int main() {
-    Gate g{};
-    assert(!can_stream(&g, 1));
-    press(&g, 10); // Neither a link opening mid-press nor a move arms a held finger.
-    link_state(&g, true);
-    heartbeat(&g, 20);
-    assert(!can_stream(&g, 20));
-    lift(&g);
-    press(&g, 100);
-    auto initial = g.epoch;
-    assert(can_stream(&g, 100));
-    heartbeat(&g, 200);
-    assert(can_stream(&g, 325));
-    assert(!can_stream(&g, 451)); // no LVGL heartbeat
-    heartbeat(&g, 460);
-    assert(!can_stream(&g, 460));
-    lift(&g);
-    press(&g, 500);
-    assert(can_stream(&g, 501));
-    link_state(&g, false);
-    link_state(&g, true);
-    heartbeat(&g, 503);
-    assert(!can_stream(&g, 503) && g.epoch != initial);
-    lift(&g);
-    press(&g, 800);
-    for (int i = 1; i < 300; i++)
-        heartbeat(&g, 800 + i * 100);
-    assert(can_stream(&g, 30799));
-    assert(!can_stream(&g, 30800));
-    press(&g, 30801);
-    assert(!can_stream(&g, 30801));
-    lift(&g);
-    press(&g, 31000);
-    lift(&g);
-    assert(!can_stream(&g, 31000));
     AudioPipe p(42);
     short mono[480]{};
     mono[0] = 16384;
@@ -70,5 +35,5 @@ int main() {
     p.peer(42, true);
     p.peer(99, true);
     assert(!p.submit(42, mono, 480, 48000, 1));
-    puts("PASS hold/release, stale press, reconnect, wrong UID, mono PCM, bounded queue, no stale replay");
+    puts("PASS reconnect, wrong UID, mono PCM, bounded queue, no stale replay");
 }

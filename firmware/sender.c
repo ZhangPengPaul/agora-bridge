@@ -1,4 +1,4 @@
-// Standalone PTT sender and opt-in RTSA downlink probe. No REST, speaker or camera.
+// Standalone tap-to-talk sender and opt-in RTSA downlink probe. No REST, speaker or camera.
 #include <string.h>
 #include "board.h"
 #include "network.h"
@@ -9,7 +9,7 @@
 #include "freertos/task.h"
 #include "agora_rtc_api.h"
 #include "rtc_credentials.h"
-#include "gate.h"
+#include "mic_button.h"
 #ifdef BRIDGE_TOUCH_DIAG
 #include "touch_diag.h"
 #endif
@@ -195,12 +195,7 @@ static void touch(lv_event_t *e) {
     const lv_event_code_t code = lv_event_get_code(e);
     const int64_t t = ms();
     portENTER_CRITICAL(&lock);
-    if (code == LV_EVENT_PRESSED)
-        press(&gate, t);
-    else if (code == LV_EVENT_PRESSING)
-        heartbeat(&gate, t);
-    else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
-        lift(&gate);
+    mic_button_event(&gate, code, t);
 #ifdef BRIDGE_TOUCH_DIAG
     const Gate observed = gate;
 #endif
@@ -212,8 +207,10 @@ static void touch(lv_event_t *e) {
         touch_diag_gate("RELEASED", t, observed, 0);
     else if (code == LV_EVENT_PRESS_LOST)
         touch_diag_gate("PRESS_LOST", t, observed, 0);
-    else if (code == LV_EVENT_PRESSING && !observed.open)
-        touch_diag_gate("PRESSING_BLOCKED", t, observed, 0);
+    else if (code == LV_EVENT_SHORT_CLICKED)
+        touch_diag_gate("SHORT_CLICKED", t, observed, 0);
+    else if (code == LV_EVENT_LONG_PRESSED)
+        touch_diag_gate("LONG_PRESSED", t, observed, 0);
 #endif
 }
 static void render(lv_timer_t *unused) {
@@ -223,14 +220,14 @@ static void render(lv_timer_t *unused) {
     report_probe(t);
 #endif
     portENTER_CRITICAL(&lock);
-    const bool allowed = can_stream(&gate, t);
+    const bool allowed = gate_ui_tick(&gate, t);
     int why = wifi_reason;
     int phase = auth_failed             ? 8
                 : failed                ? 0
                 : !wifi                 ? 1
                 : !joined               ? 2
                 : !receiver             ? 3
-                : gate.down && !allowed ? 4
+                : capturing && !allowed ? 4
                 : allowed               ? (capturing ? 7 : 6)
                                         : 5;
     portEXIT_CRITICAL(&lock);
@@ -252,12 +249,12 @@ static void render(lv_timer_t *unused) {
         return;
     previous_reason = why;
     previous = phase;
-    const char *labels[] = {"STOPPED", "WI-FI",        "JOINING",  "WAIT MAC",
-                            "RELEASE", "HOLD TO TALK", "STARTING", "ON AIR", "RTC AUTH"};
-    const char *details[] = {"Check USB log / restart",    wifi_hint(why),
-                             "Connecting to Agora RTC",    "Open the Mac receiver",
-                             "Lift your finger to re-arm", "Mic off - press and hold",
-                             "Opening microphone",         "Release to mute - max 30s",
+    const char *labels[] = {"STOPPED", "WI-FI", "JOINING", "WAIT MAC", "STOPPING",
+                            "TAP TO TALK", "STARTING", "ON AIR - TAP TO STOP", "RTC AUTH"};
+    const char *details[] = {"Check USB log / restart", wifi_hint(why),
+                             "Connecting to Agora RTC", "Open the Mac receiver",
+                             "Closing microphone",      "Mic off - tap to start",
+                             "Opening microphone",      "Live microphone - tap to mute",
                              "Check / refresh RTC token"};
     lv_label_set_text(caption, labels[phase]);
     lv_label_set_text(status, details[phase]);
@@ -276,7 +273,7 @@ static bool display(void) {
     lv_obj_set_style_text_color(screen, lv_color_white(), 0);
 #ifdef BRIDGE_RX_VIDEO
     if (!preview_init(current_link))
-        ESP_LOGW(TAG, "preview allocation failed - keeping PTT");
+        ESP_LOGW(TAG, "preview allocation failed - keeping audio");
     heading = lv_label_create(screen);
 #else
     lv_obj_t *heading = lv_label_create(screen);
@@ -286,7 +283,7 @@ static bool display(void) {
     button = lv_button_create(screen);
 #ifdef BRIDGE_RX_VIDEO
     _Static_assert(PREVIEW_WIDTH == BOARD_WIDTH && PREVIEW_HEIGHT + PTT_BAR_HEIGHT == BOARD_HEIGHT,
-                   "Preview and push-to-talk bar must fit the screen exactly");
+                   "Preview and microphone bar must fit the screen exactly");
     lv_obj_set_size(button, BOARD_WIDTH, PTT_BAR_HEIGHT);
     lv_obj_set_style_pad_ver(button, 0, LV_PART_MAIN);
     lv_obj_set_style_shadow_width(button, 0, LV_PART_MAIN);
@@ -389,8 +386,8 @@ static void audio(void) {
     uint32_t epoch = 0;
     while (true) {
 #ifdef BRIDGE_RX_VIDEO
-        if (!opened)
-            service_video_link();
+        // A latched microphone may never go idle for the deferred keyframe request.
+        service_video_link();
 #endif
         portENTER_CRITICAL(&lock);
         bool valid = can_stream(&gate, ms());
@@ -429,7 +426,7 @@ static void audio(void) {
             }
             opened = true;
             portENTER_CRITICAL(&lock);
-            capturing = true;
+            capturing = epoch == gate.epoch && can_stream(&gate, ms());
 #ifdef BRIDGE_TOUCH_DIAG
             const Gate after_open = gate;
 #endif

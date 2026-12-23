@@ -32,16 +32,17 @@ int main(int argc, char **argv) {
         assert(ad35_touch(sample, &x, &y) && y == 288);
         sample[2] = 32;
         assert(ad35_touch(sample, &x, &y) && y == 287);
+        assert(!ad35_release(sample));
         sample[0] = 0;
-        assert(!ad35_touch(sample, &x, &y));
+        assert(!ad35_touch(sample, &x, &y) && ad35_release(sample));
         sample[0] = 2;
-        assert(!ad35_touch(sample, &x, &y));
+        assert(!ad35_touch(sample, &x, &y) && !ad35_release(sample));
         sample[0] = 1;
         sample[1] = 0x40; // release
-        assert(!ad35_touch(sample, &x, &y));
+        assert(!ad35_touch(sample, &x, &y) && ad35_release(sample));
         sample[1] = 0x81;
         sample[2] = 64; // outside portrait panel
-        assert(!ad35_touch(sample, &x, &y));
+        assert(!ad35_touch(sample, &x, &y) && !ad35_release(sample));
     }
     assert(BOARD_MIC_CHANNELS == (core ? 4 : 2));
     const int16_t samples[] = {11, 12, 13, 14, 21, 22, 23, 24};

@@ -2,7 +2,7 @@
 
 [Agora Bridge](../README.zh-CN.md) · [English](mosaico.md) · **简体中文**
 
-用 ESP-Mosaico 触屏按住说话，在设备上查看 Mac 当前操作的屏幕。首次配对时请使用同一版本的源码构建两端。Mac 从 v1.4.0 起支持 ESP-Mosaico，已有 v1.4.0 用户[只需升级 Mac 应用](#升级-mac-应用)即可使用 v1.4.1。
+轻点 ESP-Mosaico 屏幕底部开麦，再点一次静音，在设备上查看 Mac 当前操作的屏幕。首次配对时请使用同一版本的源码构建两端。Mac 从 v1.4.0 起支持 ESP-Mosaico，点击切换麦克风需要[更新设备固件](#写入前检查)，无需升级 Mac 应用。
 
 | 验证范围 | 结果 |
 |---|---|
@@ -14,7 +14,7 @@
 
 ## 硬件
 
-- CO5300 QSPI AMOLED 480 × 480，CST9220 触摸，ES8311 麦克风。JPEG 预览上限 480 × 416，默认 3 fps，底部 64 像素留给按住说话。横向桌面按比例缩放后通常达不到 416 像素高。
+- CO5300 QSPI AMOLED 480 × 480，CST9220 触摸，ES8311 麦克风。JPEG 预览上限 480 × 416，默认 3 fps，底部 64 像素用于点击开关麦克风。横向桌面按比例缩放后通常达不到 416 像素高。
 - 启动先只读 eFuse USER_DATA 低 16 位，再选择引脚。[V1.0](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide_v1.0.html) 的 SDA/SCL 为 0/1，屏幕时钟/复位为 44/42，GPIO56 独立控制音频供电。[V1.2](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html) 分别为 56/3、42/44。V1.1 按[乐鑫 BSP](https://github.com/esp-mosaico/esp-mosaico-bsp/tree/587a20eaa284deee6db8bbdae1317638aaeecaf6)使用 V1.2 引脚。版本读取失败、为零或未知时停止初始化，不试探其他引脚，不要为绕过检查烧写 eFuse。
 - I²S 使用 MCU GPIO40（编解码器 DOUT）接收 16 kHz、16 位音频，取槽位 0，功放保持关闭。USB 仅提供 CDC 日志，不提供 UAC 声卡或自动下载。测试前请取下扩展模块。
 
@@ -34,7 +34,7 @@ python3 -c 'import yaml'
 python3 tools/build.py mosaico-self-test
 ```
 
-可选自检版无需账号或配对，路径为 `build/fw-esp-mosaico-self-test/agora_bridge_mosaico_self_test.bin`。观察红绿蓝色块，按住 **HOLD TO TEST MIC** 说话，按钮应变红，音量条应变化。松开停止，不发送、不保存语音。自检不验证 Wi-Fi 或 RTC。
+可选自检版无需账号或配对，路径为 `build/fw-esp-mosaico-self-test/agora_bridge_mosaico_self_test.bin`。观察红绿蓝色块，轻点 **TAP TO TEST MIC** 后松手说话，按钮应变红，音量条应变化。再点一次 **MIC ON - TAP TO STOP** 停止，不发送、不保存语音。自检不验证 Wi-Fi 或 RTC。
 
 ### RTC 固件与 Mac 应用
 
@@ -52,7 +52,7 @@ python3 tools/build.py macos
 
 ## 升级 Mac 应用
 
-如果 v1.4.0 的配对凭据仍有效，在 v1.4.1 源码目录运行 `python3 tools/build.py macos`，完成下面的第 1、2 步，确认选中原来的设备配置后启动桥接。无需再次导入或刷机。本地重新构建后，macOS 可能要求重新授予录屏权限。
+如果只是将 Mac 应用从 v1.4.0 升级至 v1.4.1，且配对仍有效，在 v1.4.1 源码目录运行 `python3 tools/build.py macos`，完成下面的第 1、2 步，确认选中原来的设备配置后启动桥接。设备按键行为不会随 Mac 应用改变。本地重新构建后，macOS 可能要求重新授予录屏权限。
 
 1. 退出旧版。如果存在 `~/Library/Application Support/Agora Bridge/settings.conf`，请先备份，同时保留原有的私有配对文件。设置文件只保存钥匙串引用，不是 Token 本身的备份。
 2. 将 `build/Agora Bridge.app` 移到 `~/Applications`。需要回滚时可将旧应用压缩为 ZIP 保留，避免误开旧版。以暂停模式启动：
@@ -79,4 +79,4 @@ python3 tools/check_layout.py esp-mosaico build/live-table.bin --self-test
 
 ## 首次连接
 
-RTC 版使用[触屏配网](firmware.zh-CN.md#4-wi-fi-和更换网络)，不导入 MyBot 的网络凭据。看到 `WAIT MAC` 后，收起敏感内容并启动桥接。设备显示 `HOLD TO TALK` 时，在语音应用中开启监听，按住底部直到显示 `ON AIR` 再说话。松开后麦克风静音，**画面会继续回传，直到暂停或退出 Bridge**。详见[验收清单](testing.zh-CN.md)。
+RTC 版使用[触屏配网](firmware.zh-CN.md#4-wi-fi-和更换网络)，不导入 MyBot 的网络凭据。看到 `WAIT MAC` 后，收起敏感内容并启动桥接。设备显示 `TAP TO TALK` 时，在语音应用中开启监听。轻点底部按钮，等显示 `ON AIR - TAP TO STOP` 再说话。再点一次静音，**画面会继续回传，直到暂停或退出 Bridge**。详见[验收清单](testing.zh-CN.md)。

@@ -2,18 +2,18 @@
 
 [English](README.md) · **简体中文**
 
-用带麦克风和屏幕的 ESP32-S3 或 ESP32-S31 远程操作 Mac 上的语音应用。按住设备底部说话，松开停发。可选把 Mac 正在操作的屏幕通过同一 RTC 频道回传。两端只需能上网，不必在同一个局域网。
+用带麦克风和屏幕的 ESP32-S3 或 ESP32-S31 远程操作 Mac 上的语音应用。轻点底部按钮开始说话，再点一次静音。可选把 Mac 正在操作的屏幕通过同一 RTC 频道回传。两端只需能上网，不必在同一个局域网。
 
 ```text
 设备麦克风 → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → 语音应用
 设备显示屏 ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
 ```
 
-Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**松开按键不代表停止共享屏幕。**
+Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**手指离开后仍持续发送语音，必须再点一次才会静音。静音不影响画面回传，暂停或退出 Bridge 才会停止共享。**
 
-**[v1.4.1 更新](CHANGELOG.zh-CN.md)**：Mac 应用改用全球版 Agora RTC SDK，配对向导和中英文指南统一引导开发者使用 [Agora Console](https://console.agora.io/)。
+**[固件交互更新](CHANGELOG.zh-CN.md)**：此版本改为点击切换麦克风。若设备仍显示 `HOLD TO TALK`，说明仍是旧版固件。只升级 Mac 应用不能改变按键行为。
 
-**从 v1.4.0 升级？** 如果配对仍有效，在 v1.4.1 源码目录运行 `python3 tools/build.py macos`，替换 Mac 应用即可。保留原有设置，无需重新配对或刷机。详见 [Mac 升级步骤](docs/mosaico.zh-CN.md#升级-mac-应用)。
+**从 v1.4.1 升级？** Mac 应用及有效的配对可继续使用。按 [ESP-Mosaico](docs/mosaico.zh-CN.md#写入前检查) 或 [CoreS3 / AD35-S3](docs/firmware.zh-CN.md) 对应说明重新构建并更新设备应用分区即可。
 
 | 板型 | 配置值 | 芯片 / 已验证的 ESP-IDF | 屏幕 | 回传上限 | 底部按键 |
 |---|---|---|---|---|---|
@@ -30,7 +30,7 @@ Mac 应用和固件均需自行构建，不提供 Mac 安装包或已配对固�
 使用 macOS 14.2+、Xcode 命令行工具、Git，并在对应 ESP-IDF 的 Python 环境中安装 PyYAML。两端均需联网。克隆仓库后在仓库根目录执行命令，按板型**二选一**，不要混用 S3 和 S31 工具链。
 
 ```sh
-git clone --branch v1.4.1 https://github.com/ZhangPengPaul/agora-bridge.git
+git clone https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
@@ -104,8 +104,8 @@ open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 
 1. 先停止其他录音。菜单栏 → 设备与桥接设置 → **导入配对文件…**，选择 `build/private/<板型>/mac.agorapair`。导入的是 Mac 的凭据、两端 UID 和画面预设，**不要导入头文件**。确认模式后保存，点击「启动桥接」。Bridge 会将 Mac 的默认输入切换为 BlackHole 2ch。
 2. 纯语音模式不申请录屏权限。选择屏幕回传时，先收起敏感窗口，并按 macOS 提示授权录屏；本地签名变化后可能需要重新授权。配对设备在线后才发画面。
-3. 确认菜单中 **Agora RTC** 显示「已连接」。设备从 `WAIT MAC` 变为 `HOLD TO TALK` 后，在目标应用选择 BlackHole 2ch，开启语音（例如 Skydive 的 Session → Start Voice）。橙点表示没有读取者，绿点只代表有程序在读，不保证已识别。
-4. 按住等 `ON AIR` 再说话，松开静音；最长单次 30 秒。先用「请只复述四位数字」做无副作用测试。
+3. 确认菜单中 **Agora RTC** 显示「已连接」。设备从 `WAIT MAC` 变为 `TAP TO TALK` 后，在目标应用选择 BlackHole 2ch，开启语音（例如 Skydive 的 Session → Start Voice）。橙点表示没有读取者，绿点只代表有程序在读，不保证已识别。
+4. 轻点绿色按钮后松手，等红色按钮显示 `ON AIR - TAP TO STOP` 再说话。先用「请只复述四位数字」测试，说完再点红色按钮，确认恢复绿色。没有 30 秒上限。开机默认静音，断线重连后需重新点击开麦。
 5. 菜单栏 → 画面来源：默认固定主屏；先核对勾选范围再选择 **智能跟屏**。跟随前台普通窗口，鼠标路过不会触发。以 60% 窗口面积和约 300 ms 稳定时间选屏，信号冲突时延长至 600 ms。仅在已允许的屏幕间切换，不重新入会。纯后台操作不保证切屏。勾选范围只用于本次运行，重新启动默认固定主屏。
 6. 使用后先停止语音应用，再暂停或退出 Bridge。Bridge 会尝试恢复原输入设备；如果仍有录音程序，会提示等待。重新打开已配对的应用默认自动连接。
 

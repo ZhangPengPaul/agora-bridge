@@ -4,7 +4,7 @@
 
 [CoreS3 / AD35-S3 guide](../docs/firmware.md) · [ESP-Mosaico guide](../docs/mosaico.md) · [RTC pairing and authentication](../docs/rtc.md)
 
-The build tool reads `device.board` from your pairing configuration and selects one of two ESP-IDF projects. The [S3 project](CMakeLists.txt) uses IDF 5.4.1. The [S31 project](boards/esp-mosaico/CMakeLists.txt) uses IDF 6.1.1 and its own dependency lock. They share the Wi-Fi, push-to-talk, audio, and JPEG code, but never link each other's RTC libraries.
+The build tool reads `device.board` from your pairing configuration and selects one of two ESP-IDF projects. The [S3 project](CMakeLists.txt) uses IDF 5.4.1. The [S31 project](boards/esp-mosaico/CMakeLists.txt) uses IDF 6.1.1 and its own dependency lock. They share the Wi-Fi, microphone toggle, audio, and JPEG code, but never link each other's RTC libraries.
 
 ## Board support
 
@@ -27,7 +27,7 @@ The Wireless-Tag ESP32 Agent Dev Kit target is **AD35-S3 V1.1**. Its pin map fol
 
 | Files | Responsibility |
 |---|---|
-| [sender.c](sender.c), [gate.h](gate.h), [rtc_credentials.h](rtc_credentials.h) | Read the generated private header, join RTC, accept only the paired UID, gate microphone audio on touch, and revoke permission to send on disconnect. |
+| [sender.c](sender.c), [mic_button.h](mic_button.h), [gate.h](gate.h), [rtc_credentials.h](rtc_credentials.h) | Read the generated private header, join RTC, accept only the paired UID, start on a completed tap and mute on the next touch-down. Link loss or a stalled UI (1 second without a UI tick) revokes the session. Only a new tap can restart it. |
 | [network.c](network.c), [wifi_setup.c](wifi_setup.c), [wifi_store.c](wifi_store.c) | Share one LVGL setup form across boards, save after IP assignment, handle network changes, and allow a temporary connection when storage fails. The Wi-Fi driver uses RAM. Bridge manages persistence. |
 | [viewer.c](viewer.c), [preview.h](preview.h) | Prefer the latest frame, decode JPEGs up to 128 KiB on a separate task, and double-buffer RGB565 pixels. Clear stale frames and the preview on disconnect. |
 | [board.h](board.h), [codec_input.c](codec_input.c) | Provide the display, touch, and microphone interfaces. |
@@ -40,9 +40,9 @@ The Wireless-Tag ESP32 Agent Dev Kit target is **AD35-S3 V1.1**. Its pin map fol
 
 ## Optional AD35-S3 touch diagnostics
 
-Add `--touch-diag` to the firmware build command for AD35-S3. This option is off by default. Use a serial monitor at **115200 baud**. Diagnostics start after Wi-Fi setup and do not log keystrokes, passwords, or audio content. **The diagnostic build still transmits live audio when you hold the button.**
+Add `--touch-diag` to the firmware build command for AD35-S3. This option is off by default. Use a serial monitor at **115200 baud**. Diagnostics start after Wi-Fi setup and do not log keystrokes, passwords, or audio content. **The diagnostic build still transmits live audio between the first and second taps.**
 
-After `ptt_diag: ready after Wi-Fi setup`, hold the center of the green bar for five seconds, then release. Correlate samples, LVGL events, and microphone state using `t` (device time in milliseconds) and `s` (most recent sample number), not the order in which serial lines appear.
+After `ptt_diag: ready after Wi-Fi setup`, tap the green bar, wait five seconds with your finger lifted, then tap the red bar. Correlate samples, LVGL events, and microphone state using `t` (device time in milliseconds) and `s` (most recent sample number), not the order in which serial lines appear.
 
 | Field or event | Meaning |
 |---|---|
@@ -52,4 +52,4 @@ After `ptt_diag: ready after Wi-Fi setup`, hold the center of the green bar for 
 | `dt` / `us` | Interval between samples in milliseconds / time spent reading and classifying this sample in microseconds. |
 | `dropped` | Queue overflow count. Idle logging keeps only the end of a touch, long gaps, and periodic heartbeats. A gap in sequence numbers alone does not imply lost logs. |
 
-Group events by `epoch` and `mic`. Compare `PRESSED`, `PRESS_LOST`, and `RELEASED` with `MIC_OPEN`, `MIC_READY`, `FIRST_SENT`, and `MIC_CLOSE`. The first successful send proves that the local SDK accepted a frame, not that the Mac played it.
+Group events by `epoch` and `mic`. Compare `PRESSED`, `PRESS_LOST`, `RELEASED`, and `SHORT_CLICKED` with `MIC_OPEN`, `MIC_READY`, `FIRST_SENT`, and `MIC_CLOSE`. The first successful send proves that the local SDK accepted a frame, not that the Mac played it.
