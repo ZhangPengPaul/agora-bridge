@@ -6,7 +6,7 @@
 
 | 验证范围 | 结果 |
 |---|---|
-| CoreBoard V1.2 与 Mac Bridge 1.4.0 | 在隔离测试项目中以仅 App ID 模式完成真机联调。常规使用建议启用 Token 鉴权。 |
+| CoreBoard V1.2，v1.4.2 固件 | 已在真机上验证轻点开麦、再点静音，保留了原有配对和已保存的 Wi-Fi。测试使用仅 App ID 的隔离项目，常规使用建议启用 Token 鉴权。 |
 | CoreBoard V1.0 和 V1.1 | 已通过引脚选择逻辑的主机测试，本版未在这两个版本的实板上验证。 |
 | 固件 | 已用 ESP-IDF 6.1.1 构建 RTC 版和离线自检版。Token 模式编译通过不等于完成 Token 真机鉴权。 |
 
@@ -38,6 +38,8 @@ python3 tools/build.py mosaico-self-test
 
 ### RTC 固件与 Mac 应用
 
+**将设备升级到 v1.4.2？** 如果原配对仍有效，请在 ESP-IDF 6.1.1 环境中使用原来的私有 YAML 文件，只运行下方的固件构建命令。跳过 `--init` 和 Mac 构建。先完成[写入前检查](#写入前检查)，再更新当前应用槽，保留 NVS 和 OTA 选择数据。
+
 先阅读[第三方说明](../THIRD_PARTY_NOTICES.zh-CN.md)和[配对指南](rtc.zh-CN.md)。脚本下载固定版本的 [S31 RTSA Lite 1.10.1（build 1366494）与配套 AOSL](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack)，存入 `build/mosaico-sdk`，校验合并的 SHA-256 摘要，不使用 S3 库或 MyBot 应用。已有该版本的本地副本时，下面第一条可改用 `python3 tools/mosaico_sdk.py --local /path/to/mybot-esp32s31/components/mybot_stack`。
 
 ```sh
@@ -52,7 +54,7 @@ python3 tools/build.py macos
 
 ## 升级 Mac 应用
 
-如果只是将 Mac 应用从 v1.4.0 升级至 v1.4.1，且配对仍有效，在 v1.4.1 源码目录运行 `python3 tools/build.py macos`，完成下面的第 1、2 步，确认选中原来的设备配置后启动桥接。设备按键行为不会随 Mac 应用改变。本地重新构建后，macOS 可能要求重新授予录屏权限。
+已有 v1.4.1 Mac 应用的用户可跳过此步骤。如需更新菜单提示，在 v1.4.2 源码目录运行 `python3 tools/build.py macos`，完成下面的第 1、2 步。有效配对无需重新导入，选中原配置后启动桥接即可。本地重新构建后，macOS 可能要求重新授予录屏权限。
 
 1. 退出旧版。如果存在 `~/Library/Application Support/Agora Bridge/settings.conf`，请先备份，同时保留原有的私有配对文件。设置文件只保存钥匙串引用，不是 Token 本身的备份。
 2. 将 `build/Agora Bridge.app` 移到 `~/Applications`。需要回滚时可将旧应用压缩为 ZIP 保留，避免误开旧版。以暂停模式启动：
@@ -61,7 +63,7 @@ python3 tools/build.py macos
 open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 ```
 
-3. 打开「设备与桥接设置…」→「导入配对文件…」，选择 `build/private/esp-mosaico/mac.agorapair`，确认已选 **ESP-Mosaico** 再保存。若设备菜单里没有此项，先确认打开的是新版 **1.4.1（build 8）**，不必先改凭据或文件权限。
+3. 打开「设备与桥接设置…」→「导入配对文件…」，选择 `build/private/esp-mosaico/mac.agorapair`，确认已选 **ESP-Mosaico** 再保存。若设备菜单里没有此项，先确认打开的是新版 **1.4.2（build 9）**，不必先改凭据或文件权限。
 4. 首次保存 Mosaico 配对时，设置文件会升级到 **v3**，保留 CoreS3、AD35-S3 / 自定义配对和未变更的钥匙串引用。**v1.3.0 不支持 v3**。降级时请先退出 Bridge，再同时恢复旧版应用和旧设置。只保存 S3 配对时仍使用 v2 格式。
 
 ## 写入前检查

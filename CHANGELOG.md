@@ -2,9 +2,19 @@
 
 [Agora Bridge](README.md) · **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## Unreleased
+## v1.4.2 — Tap to talk, tap to mute
 
-- **Firmware:** Tap once to stream microphone audio hands-free, then tap again to mute. Lifting your finger no longer mutes, and the 30-second limit is gone. Disconnects and UI stalls force mute. Screen sharing is independent. Existing Mac pairings remain compatible.
+**Update the board firmware.** You can keep your v1.4.1 Mac app and valid pairing. Updating the Mac app alone will not change the button.
+
+Tap the green `TAP TO TALK` bar once. When it turns red and shows `ON AIR - TAP TO STOP`, you can speak hands-free. **Lifting your finger no longer mutes the mic.** There is no 30-second cutoff. Tap again to mute and check that the bar turns green.
+
+- The board boots muted. A disconnect or a one-second UI timeout mutes it. Reconnecting never restarts the mic automatically.
+- Muting leaves screen sharing on. Pause or quit Bridge to stop sharing.
+- Mac v1.4.2 (build 9) updates the menu hint. The ESP-Mosaico offline mic test also uses two taps.
+
+**Upgrade:** Reuse your private configuration and update only the verified application partition. Follow the [ESP-Mosaico dual-OTA guide](docs/mosaico.md) or the [CoreS3 / AD35-S3 guide](docs/firmware.md). This is a source release with the specified RTSA components, not a Mac installer or paired firmware image.
+
+**Verification:** Tap control was tested on an ESP-Mosaico CoreBoard V1.2. CoreS3 and AD35-S3 coverage for this change is limited to builds and offline tests. [Test checklist](docs/testing.md)
 
 ## v1.4.1 — Global SDK and Agora branding
 

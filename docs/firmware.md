@@ -31,6 +31,8 @@ The script rejects mismatched contents. The ESP-IDF Component Manager uses [idf_
 
 ## 2. Build for the selected board
 
+**Upgrading to v1.4.2:** Reuse the board's private YAML file and skip `--init`. Update only the application after the checks in section 3. Leave NVS intact to keep saved Wi-Fi. Once connected to the Mac, the new firmware shows `TAP TO TALK` instead of `HOLD TO TALK`. Tap again to mute; lifting your finger no longer stops audio.
+
 If you already created `config.local.yaml` in the [quick start](../README.md), run `python3 tools/build.py firmware`. To maintain both boards, use separate [pairing configurations](rtc.md):
 
 ```sh

@@ -6,7 +6,7 @@ Tap the bottom bar to talk to a Mac voice app while viewing the active display. 
 
 | What was tested | Result |
 |---|---|
-| CoreBoard V1.2 with Mac Bridge 1.4.0 | Hardware integration confirmed using an isolated App ID-only test project. Use token authentication for regular use. |
+| CoreBoard V1.2, v1.4.2 firmware | Tap-to-talk and tap-to-mute confirmed on hardware with the existing pairing and saved Wi-Fi. The test used an isolated App ID-only project. Use token authentication for regular use. |
 | CoreBoard V1.0 and V1.1 | Pin selection covered by host tests only. Not verified on physical boards for this release. |
 | Firmware | RTC and offline self-test images built with ESP-IDF 6.1.1. A token-mode build is not a live token-authentication test. |
 
@@ -38,6 +38,8 @@ This optional offline test needs no account or pairing. Its image is `build/fw-e
 
 ### RTC firmware and Mac app
 
+**Upgrading the board to v1.4.2?** With a valid pairing, use your existing private YAML file and run only the firmware build command below in the ESP-IDF 6.1.1 environment. Skip `--init` and the Mac build. Read [Before any write](#before-any-write) before updating the active application slot. Leave NVS and OTA selection data untouched.
+
 Review the [third-party terms](../THIRD_PARTY_NOTICES.md) and [token setup](rtc.md). The tool fetches the pinned [S31 RTSA Lite 1.10.1 (build 1366494) and AOSL components](https://github.com/junlon2006/mybot-esp32s31/tree/81b34709d3a3fe2e1e9cbb0aef0e1c799326e1bb/components/mybot_stack) into `build/mosaico-sdk` and verifies their combined SHA-256 digest. It does not use the S3 library or the MyBot app. For a local checkout of that revision, use `python3 tools/mosaico_sdk.py --local /path/to/mybot-esp32s31/components/mybot_stack` instead of the first command below.
 
 ```sh
@@ -52,7 +54,7 @@ The wizard shows the channel and both UIDs before prompting for tokens. Choose a
 
 ## Upgrade the Mac app
 
-For a Mac-only upgrade from v1.4.0 to v1.4.1 with valid credentials, run `python3 tools/build.py macos` from the v1.4.1 source. Follow steps 1–2, check that your saved profile is selected, then start Bridge. This leaves the existing board controls unchanged. macOS may ask you to grant screen recording permission again after a local rebuild.
+The Mac upgrade is optional for existing v1.4.1 users. To get the updated menu hint, run `python3 tools/build.py macos` from the v1.4.2 source and follow steps 1–2. If you already have a working profile, select it and start Bridge without reimporting. macOS may ask for screen recording permission again after a local rebuild.
 
 1. Quit the old app. Back up `~/Library/Application Support/Agora Bridge/settings.conf` if present and keep your original private pairing files. The settings file holds Keychain references, not a backup of the tokens themselves.
 2. Move `build/Agora Bridge.app` to `~/Applications`. To avoid accidentally launching an older copy, keep any rollback app in a ZIP archive. Start the installed app paused:
@@ -61,7 +63,7 @@ For a Mac-only upgrade from v1.4.0 to v1.4.1 with valid credentials, run `python
 open -a "$HOME/Applications/Agora Bridge.app" --args --paused
 ```
 
-3. Open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/esp-mosaico/mac.agorapair`. Check that **ESP-Mosaico** is selected, then save. If it is missing from the device menu, check that you opened the new app (**1.4.1, build 8**) before changing credentials or file permissions.
+3. Open **Device and bridge settings** (`设备与桥接设置…`) → **Import pairing file** (`导入配对文件…`). Select `build/private/esp-mosaico/mac.agorapair`. Check that **ESP-Mosaico** is selected, then save. If it is missing from the device menu, check that you opened the new app (**1.4.2, build 9**) before changing credentials or file permissions.
 4. The first save with an ESP-Mosaico profile upgrades the settings file to **v3**, retaining CoreS3 and AD35-S3/custom pairings and unchanged Keychain references. **v1.3.0 cannot read v3.** To downgrade, quit Bridge and restore your earlier app and settings together. Saving only S3 profiles still uses v2.
 
 ## Before any write

@@ -27,6 +27,8 @@ python3 tools/setup_sdk.py --local /path/to/mybot-esp32/components/mybot_stack/a
 
 ## 2. 分板配置和构建
 
+**升级到 v1.4.2：** 沿用该板的私有 YAML 文件，跳过 `--init`。完成第 3 节检查后只更新应用分区，保留 NVS 中的 Wi-Fi 配置。连接 Mac 后，新固件显示 `TAP TO TALK`，不再显示 `HOLD TO TALK`。开麦后松手不会停发，请再点一次静音。
+
 如果已按主页生成 `config.local.yaml`，只需 `python3 tools/build.py firmware`。若要维护两块板，可以分开操作：
 
 ```sh

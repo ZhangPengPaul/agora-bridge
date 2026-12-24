@@ -9,11 +9,13 @@
 设备显示屏 ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
 ```
 
-Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。**手指离开后仍持续发送语音，必须再点一次才会静音。静音不影响画面回传，暂停或退出 Bridge 才会停止共享。**
+Bridge 不识别指令、不控制桌面、不需要 ConvoAI 或大模型密钥。Skydive、Freefall 等语音应用由用户另行启动、授权和配置。音频只有设备 → Mac 方向；没有回传 Mac 的扬声器声音。
 
-**[固件交互更新](CHANGELOG.zh-CN.md)**：此版本改为点击切换麦克风。若设备仍显示 `HOLD TO TALK`，说明仍是旧版固件。只升级 Mac 应用不能改变按键行为。
+> **松手后仍在开麦，没有 30 秒上限。** 再点红色按钮才会静音。要停止屏幕回传，请暂停或退出 Bridge。
 
-**从 v1.4.1 升级？** Mac 应用及有效的配对可继续使用。按 [ESP-Mosaico](docs/mosaico.zh-CN.md#写入前检查) 或 [CoreS3 / AD35-S3](docs/firmware.zh-CN.md) 对应说明重新构建并更新设备应用分区即可。
+**[v1.4.2 更新](CHANGELOG.zh-CN.md)**：轻点绿色的 `TAP TO TALK` 开麦，再点红色的 `ON AIR - TAP TO STOP` 静音。如果仍显示 `HOLD TO TALK`，设备运行的还是旧固件。
+
+**从 v1.4.1 升级？** 可沿用现有 Mac 应用和有效配对。使用原来的私有 YAML 文件重新构建固件，核对后只更新应用分区。详见 [ESP-Mosaico](docs/mosaico.zh-CN.md) 或 [CoreS3 / AD35-S3](docs/firmware.zh-CN.md) 指南。只升级 Mac 应用不会改变按钮的操作方式。
 
 | 板型 | 配置值 | 芯片 / 已验证的 ESP-IDF | 屏幕 | 回传上限 | 底部按键 |
 |---|---|---|---|---|---|
@@ -30,7 +32,7 @@ Mac 应用和固件均需自行构建，不提供 Mac 安装包或已配对固�
 使用 macOS 14.2+、Xcode 命令行工具、Git，并在对应 ESP-IDF 的 Python 环境中安装 PyYAML。两端均需联网。克隆仓库后在仓库根目录执行命令，按板型**二选一**，不要混用 S3 和 S31 工具链。
 
 ```sh
-git clone https://github.com/ZhangPengPaul/agora-bridge.git
+git clone --branch v1.4.2 https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 

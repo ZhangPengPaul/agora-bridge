@@ -11,11 +11,11 @@ Board display    ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptu
 
 Agora Bridge routes audio and video. Your voice app handles speech recognition and any desktop actions. You start and authorize that app (for example, Skydive or Freefall) separately. Bridge itself needs neither ConvoAI nor a model API key. It does not send the Mac's speaker audio back to the board.
 
-> **Lifting your finger no longer mutes the microphone.** While the bar is red, the board keeps sending audio until you tap again. Muting does not stop screen sharing. Pause or quit Bridge to stop sharing.
+> **The mic stays live after you lift your finger.** There is no 30-second cutoff. Tap the red bar to mute. To stop screen sharing, pause or quit Bridge.
 
-**[Firmware change](CHANGELOG.md):** This checkout uses tap-to-toggle. If your board shows `HOLD TO TALK`, it still runs the previous firmware. Updating the Mac app alone cannot change how the button works.
+**[New in v1.4.2](CHANGELOG.md):** Tap the green `TAP TO TALK` bar to start, then tap `ON AIR - TAP TO STOP` to mute. If you see `HOLD TO TALK`, the board is still running the older firmware.
 
-**Upgrading from v1.4.1?** Keep the existing Mac app and a valid pairing. Build and update only the board application using the [ESP-Mosaico](docs/mosaico.md#before-any-write) or [CoreS3 / AD35-S3](docs/firmware.md) instructions.
+**Upgrading from v1.4.1?** Keep your Mac app and valid pairing. Rebuild the firmware with the same private YAML file and update only the verified application partition. See the [ESP-Mosaico](docs/mosaico.md) or [CoreS3 / AD35-S3](docs/firmware.md) guide. A Mac update alone does not change the button.
 
 | Board | Configuration value | Chip / tested ESP-IDF | Display | Max preview | Talk button |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Read the [third-party notices](THIRD_PARTY_NOTICES.md) before deploying. In part
 You need macOS 14.2 or later, Xcode Command Line Tools, Git, and PyYAML in your board's ESP-IDF Python environment. Both endpoints need internet access. Use **one** of the two build paths below. Do not mix the S3 and S31 toolchains.
 
 ```sh
-git clone https://github.com/ZhangPengPaul/agora-bridge.git
+git clone --branch v1.4.2 https://github.com/ZhangPengPaul/agora-bridge.git
 cd agora-bridge
 ```
 
