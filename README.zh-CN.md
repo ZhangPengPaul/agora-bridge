@@ -4,6 +4,18 @@
 
 用带麦克风和屏幕的 ESP32-S3 或 ESP32-S31 远程操作 Mac 上的语音应用。轻点底部按钮开始说话，再点一次静音。可选把 Mac 正在操作的屏幕通过同一 RTC 频道回传。两端只需能上网，不必在同一个局域网。
 
+## 演示
+
+**我给 AI 做了一个对讲机。**
+
+我对着 ESP-Mosaico 说话，让 Skydive 修改 Mac 上的 PPT。Agora RTC 把我的语音传到 Mac，再把桌面画面传回小屏。
+
+*48.5 秒 · 中英文字幕 · 打开播放器声音即可听到中文指令。*
+
+https://github.com/user-attachments/assets/fb989baf-5f05-40fc-9f8f-74d0760477be
+
+## 工作原理
+
 ```text
 设备麦克风 → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → 语音应用
 设备显示屏 ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit

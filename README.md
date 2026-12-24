@@ -4,6 +4,18 @@
 
 Use an ESP32-S3 or ESP32-S31 as a wireless microphone for a Mac, even across different networks. Tap the bottom bar once to talk to a voice app on the Mac, then tap again to mute. Optional screen sharing shows the result on the board.
 
+## Demo
+
+**I built a walkie-talkie for my AI.**
+
+I speak into an ESP-Mosaico and ask Skydive to edit a PowerPoint slide on my Mac. Agora RTC carries my voice to the Mac and streams the screen back to the board.
+
+*48.5 s · English and Chinese subtitles · Unmute to hear the commands in Mandarin.*
+
+https://github.com/user-attachments/assets/fb989baf-5f05-40fc-9f8f-74d0760477be
+
+## How it works
+
 ```text
 Board microphone → Agora RTSA (G.722) → RTC → Agora Bridge → BlackHole 2ch → Voice app
 Board display    ← Agora RTSA (JPEG)  ← RTC ← Agora Bridge ← ScreenCaptureKit
